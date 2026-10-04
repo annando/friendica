@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5bd91c19ea0119a8001996311902f8c0",
+    "content-hash": "e13b6d19b2c0c6c2bd5a4b1e970e933e",
     "packages": [
         {
             "name": "asika/simple-console",
@@ -603,20 +603,40 @@
         },
         {
             "name": "friendica/json-ld",
-            "version": "1.1.6",
-            "source": {
-                "type": "git",
-                "url": "https://git.friendi.ca/friendica/php-json-ld.git",
-                "reference": "ce4a16cd440a7bd5c3938ef2dd2302d6ae39ba50"
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "/home/ike/php-json-ld",
+                "reference": "0bb148c3af22c3dbe4f187b122d6f47457a8dab5"
             },
             "require": {
                 "ext-json": "*",
-                "php": ">=5.4.0"
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "phpunit/php-invoker": "^5.0",
+                "phpunit/phpunit": "^11.5"
             },
             "type": "library",
             "autoload": {
+                "psr-4": {
+                    "Friendica\\JsonLD\\": "src/"
+                },
                 "files": [
                     "jsonld.php"
+                ]
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Friendica\\JsonLD\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "fetch-test-suites": [
+                    "tests/fetch-test-suites.sh"
                 ]
             },
             "license": [
@@ -643,7 +663,10 @@
                 "Semantic Web",
                 "jsonld"
             ],
-            "time": "2026-11-19T14:24:38+00:00"
+            "transport-options": {
+                "symlink": true,
+                "relative": false
+            }
         },
         {
             "name": "gapple/structured-fields",
