@@ -1,0 +1,7 @@
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <http://schema.org/identifier> "0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10" .
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <http://schema.org/isLiveBroadcast> "false"^^<http://www.w3.org/2001/XMLSchema#boolean> .
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://www.w3.org/ns/activitystreams#Video> .
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <https://joinpeertube.org/ns#playlistSegmentHashes> "{\"segment-1.ts\":\"abc\",\"segment-2.ts\":\"def\"}"^^<http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON> .
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <https://www.w3.org/ns/activitystreams#attributedTo> <https://video.example/accounts/alice> .
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <https://www.w3.org/ns/activitystreams#name> "A video" .
+<https://video.example/videos/watch/0b6c1b1c-1d4b-4f5e-9a5d-1f0f9e4f6a10> <https://www.w3.org/ns/activitystreams#to> <https://www.w3.org/ns/activitystreams#Public> .

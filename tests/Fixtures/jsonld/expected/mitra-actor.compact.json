@@ -11,17 +11,23 @@
         {
             "@id": "https://server1.example/users/alice#main-key",
             "@type": "w3id:Multikey",
-            "_:publicKeyMultibase": "zTestKey",
             "w3id:controller": {
                 "@id": "https://server1.example/users/alice"
+            },
+            "w3id:publicKeyMultibase": {
+                "@type": "w3id:multibase",
+                "@value": "zTestKey"
             }
         },
         {
             "@id": "https://server1.example/users/alice#ed25519-key",
             "@type": "w3id:Multikey",
-            "_:publicKeyMultibase": "z6MkTestKey",
             "w3id:controller": {
                 "@id": "https://server1.example/users/alice"
+            },
+            "w3id:publicKeyMultibase": {
+                "@type": "w3id:multibase",
+                "@value": "z6MkTestKey"
             }
         }
     ],
@@ -36,15 +42,17 @@
         {
             "@type": "http://jsonld.mitra.social#VerifiableIdentityStatement",
             "w3id:proof": {
-                "@type": "http://jsonld.mitra.social#MitraJcsEip191Signature2022",
-                "dc:created": {
-                    "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
-                    "@value": "2024-09-27T15:20:32.266850026Z"
-                },
-                "w3id:proofPurpose": "assertionMethod",
-                "w3id:proofValue": "zTestProofValue",
-                "w3id:verificationMethod": {
-                    "@id": "did:pkh:eip155:1:0x0000000000000000000000000000000000000000"
+                "@graph": {
+                    "@type": "http://jsonld.mitra.social#MitraJcsEip191Signature2022",
+                    "dc:created": {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2024-09-27T15:20:32.266850026Z"
+                    },
+                    "w3id:proofPurpose": "assertionMethod",
+                    "w3id:proofValue": "zTestProofValue",
+                    "w3id:verificationMethod": {
+                        "@id": "did:pkh:eip155:1:0x0000000000000000000000000000000000000000"
+                    }
                 }
             },
             "as:alsoKnownAs": {
@@ -57,19 +65,26 @@
         {
             "@type": "http://jsonld.mitra.social#VerifiableIdentityStatement",
             "w3id:proof": {
-                "@type": "w3id:DataIntegrityProof",
-                "dc:created": {
-                    "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
-                    "@value": "2026-03-31T17:26:57.650227665Z"
-                },
-                "w3id:cryptosuite": {
-                    "@type": "w3id:cryptosuiteString",
-                    "@value": "eddsa-jcs-2022"
-                },
-                "w3id:proofPurpose": "assertionMethod",
-                "w3id:proofValue": "zTestProofValue",
-                "w3id:verificationMethod": {
-                    "@id": "did:key:z6MkTestKey#z6MkrJ9F3pUkBV28cAQ1LNhUmMHakZsx3GLg2eYgyHDv9tnT"
+                "@graph": {
+                    "@type": "w3id:DataIntegrityProof",
+                    "dc:created": {
+                        "@type": "http://www.w3.org/2001/XMLSchema#dateTime",
+                        "@value": "2026-03-31T17:26:57.650227665Z"
+                    },
+                    "w3id:cryptosuite": {
+                        "@type": "w3id:cryptosuiteString",
+                        "@value": "eddsa-jcs-2022"
+                    },
+                    "w3id:proofPurpose": {
+                        "@id": "w3id:assertionMethod"
+                    },
+                    "w3id:proofValue": {
+                        "@type": "w3id:multibase",
+                        "@value": "zTestProofValue"
+                    },
+                    "w3id:verificationMethod": {
+                        "@id": "did:key:z6MkTestKey#z6MkrJ9F3pUkBV28cAQ1LNhUmMHakZsx3GLg2eYgyHDv9tnT"
+                    }
                 }
             },
             "as:alsoKnownAs": {

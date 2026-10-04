@@ -470,6 +470,46 @@ class JsonLDTest extends TestCase
 		], $compacted);
 	}
 
+	public function testCompactDataIntegrityProof(): void
+	{
+		$this->initEnvironment();
+
+		// Proofs are graphs, they mustn't cause the document to be rejected
+		$compacted = JsonLD::compact([
+			'@context' => ['https://www.w3.org/ns/activitystreams', 'https://w3id.org/security/data-integrity/v2'],
+			'id'       => 'https://mitra.example/users/alice',
+			'type'     => 'Person',
+			'proof'    => [
+				'type'               => 'DataIntegrityProof',
+				'cryptosuite'        => 'eddsa-jcs-2022',
+				'proofPurpose'       => 'assertionMethod',
+				'proofValue'         => 'z5Croj8RckNeLHQjYSEZE9kb2VzGzBaCHwnqqhv79cd37ZPGirrtyGrJkh4tKWxyL7vgnhuJSGhhQxZYnu9wMBJzc',
+				'verificationMethod' => 'https://mitra.example/users/alice#ed25519-key',
+			],
+		]);
+
+		self::assertSame('https://mitra.example/users/alice', $compacted['@id']);
+		self::assertSame('w3id:DataIntegrityProof', $compacted['w3id:proof']['@graph']['@type']);
+		self::assertNotSame([], JsonLD::normalize($compacted));
+	}
+
+	public function testNormalizeDoesNotDependOnPreviousDocuments(): void
+	{
+		$this->initEnvironment();
+
+		$input      = json_decode(file_get_contents(self::FIXTURES . '/input/mastodon-note.json'), true);
+		$normalized = JsonLD::normalize($input);
+
+		// With the old library, a document with a different order of the contexts changed the result
+		JsonLD::normalize([
+			'@context' => ['https://www.w3.org/ns/activitystreams', 'https://w3id.org/security/v1', ['toot' => 'http://joinmastodon.org/ns#']],
+			'id'       => 'https://mastodon.example/users/bob',
+			'type'     => 'Person',
+		]);
+
+		self::assertSame($normalized, JsonLD::normalize($input));
+	}
+
 	public static function dataSuspiciousCommand(): array
 	{
 		$note = ['id' => 'https://social.example/notes/2', 'type' => 'Note', 'content' => 'Forged post'];
@@ -566,7 +606,6 @@ class JsonLDTest extends TestCase
 	{
 		return [
 			'empty-context-entry' => ['name' => 'quirk-empty-context-entry'],
-			'json-type'           => ['name' => 'quirk-json-type'],
 			'null-id'             => ['name' => 'quirk-null-id'],
 		];
 	}

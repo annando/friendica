@@ -13,6 +13,7 @@ use Friendica\Core\System;
 use Friendica\DI;
 use Friendica\Protocol\ActivityPub;
 use stdClass;
+use Throwable;
 
 /**
  * This class contain methods to work with JsonLD data
@@ -70,44 +71,21 @@ class JsonLD
 				$url = DI::basePath() . '/static/data-integrity-v2.jsonld';
 				break;
 			default:
-				switch (parse_url((string) $url, PHP_URL_PATH)) {
-					case '/schemas/litepub-0.1.jsonld':
-						$url = DI::basePath() . '/static/litepub-0.1.jsonld';
-						break;
-					case '/apschema/v1.2':
-					case '/apschema/v1.9':
-					case '/apschema/v1.10':
-						$url = DI::basePath() . '/static/apschema.jsonld';
-						break;
-					default:
-						DI::logger()->info('Got url', ['url' => $url]);
-						break;
-				}
+				DI::logger()->info('Got url', ['url' => $url]);
+				break;
 		}
 
-		$recursion = 0;
-
-		$x = debug_backtrace();
-		if ($x) {
-			foreach ($x as $n) {
-				if ($n['function'] === __FUNCTION__) {
-					$recursion++;
-				}
-			}
+		$data = DI::cache()->get('documentLoader:' . $url);
+		if (is_null($data)) {
+			$data = jsonld_default_document_loader($url);
+			DI::cache()->set('documentLoader:' . $url, $data, Duration::DAY);
 		}
 
-		if ($recursion > 5) {
-			DI::logger()->error('jsonld bomb detected at: ' . $url);
-			System::exit();
+		// The local contexts never change, so the processed contexts can be kept between the calls
+		if (strpos($url, DI::basePath() . '/static/') === 0) {
+			$data->tag = 'static';
 		}
 
-		$result = DI::cache()->get('documentLoader:' . $url);
-		if (!is_null($result)) {
-			return $result;
-		}
-
-		$data = jsonld_default_document_loader($url);
-		DI::cache()->set('documentLoader:' . $url, $data, Duration::DAY);
 		return $data;
 	}
 
@@ -120,7 +98,8 @@ class JsonLD
 	 */
 	private static function isValidObject(array $data): bool
 	{
-		$command = self::getSuspiciousCommand($data);
+		// Data integrity proofs are graphs by definition, so "@graph" is allowed there
+		$command = self::getSuspiciousCommand(self::removeProofGraphs($data));
 		if ($command !== '') {
 			DI::logger()->warning('Document with suspicious commands.', ['command' => $command, 'document' => $data]);
 			return false;
@@ -159,6 +138,33 @@ class JsonLD
 	}
 
 	/**
+	 * Replaces the graphs of compacted data integrity proofs ("w3id:proof") with their content
+	 *
+	 * @param array $data
+	 * @return array
+	 */
+	private static function removeProofGraphs(array $data): array
+	{
+		foreach ($data as $key => $value) {
+			if (!is_array($value)) {
+				continue;
+			}
+			if ($key === 'w3id:proof') {
+				$proofs = array_is_list($value) ? $value : [$value];
+				foreach ($proofs as $index => $proof) {
+					if (is_array($proof) && isset($proof['@graph']) && empty(array_diff(array_keys($proof), ['@graph', '@id']))) {
+						$proofs[$index] = $proof['@graph'];
+					}
+				}
+				$value = $proofs;
+			}
+			$data[$key] = self::removeProofGraphs($value);
+		}
+
+		return $data;
+	}
+
+	/**
 	 * Normalises a given JSON array
 	 *
 	 * @param array $json
@@ -178,7 +184,7 @@ class JsonLD
 
 		try {
 			$normalized = jsonld_normalize($jsonobj, ['algorithm' => 'URDNA2015', 'format' => 'application/nquads']);
-		} catch (Exception $e) {
+		} catch (Throwable $e) {
 			$normalized       = false;
 			$messages         = [];
 			$currentException = $e;
@@ -239,7 +245,7 @@ class JsonLD
 
 		try {
 			$compacted = jsonld_compact($jsonobj, $context);
-		} catch (Exception $e) {
+		} catch (Throwable $e) {
 			$compacted = false;
 			DI::logger()->notice('compacting error', ['msg' => $e->getMessage(), 'previous' => $e->getPrevious(), 'line' => $e->getLine()]);
 			if ($logfailed && DI::config()->get('debug', 'ap_log_failure')) {
@@ -432,11 +438,6 @@ class JsonLD
 			if ($key == 'sc' && $value == 'http://schema.org/') {
 				DI::logger()->debug('schema.org path fixed');
 				$value = 'http://schema.org#';
-			}
-			// Issue 14630: Wordpress Event Bridge uses a URL that cannot be retrieved
-			if (is_int($key) && $value == 'https://schema.org/') {
-				DI::logger()->debug('https schema.org path fixed');
-				$value = 'https://schema.org/docs/jsonldcontext.json#';
 			}
 		});
 
