@@ -544,10 +544,10 @@ class GroupManager
 
 		do {
 			$candidates = $this->database->toArray($this->database->p(
-				"(SELECT `uri-id`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = 0 AND `owner-id` = ? AND NOT `deleted`
+				"(SELECT `uid`, `uri-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = 0 AND `owner-id` = ? AND NOT `deleted`
 					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
 				UNION ALL
-				(SELECT `uri-id`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = ? AND `owner-id` = ? AND NOT `deleted`
+				(SELECT `uid`, `uri-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = ? AND `owner-id` = ? AND NOT `deleted`
 					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
 				ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?, ?",
 				$pcid,
@@ -562,19 +562,28 @@ class GroupManager
 			$complete   = count($candidates) < $size;
 			$candidates = array_filter($candidates, fn (array $candidate): bool => !isset($authors[$candidate['author-id']]));
 
-			$postUserIds = array_filter(array_column($candidates, 'post-user-id'));
-			if (!empty($postUserIds)) {
-				$ids = array_column($this->database->toArray($this->database->p(
-					"SELECT `post-user`.`id` FROM `post-user`
-						WHERE `post-user`.`id` IN (" . implode(', ', array_fill(0, count($postUserIds), '?')) . ")
-						AND (`post-user`.`uid` = 0 OR NOT `post-user`.`global`) AND " . self::THREAD_VISIBLE,
-					...array_merge(array_values($postUserIds), [$uid]),
-				)), 'id', 'id');
+			// Only columns of the covering index are selected above, otherwise the optimizer doesn't use that index.
+			// The visibility is checked afterwards via the unique index of the post table.
+			$uriIdsByUid = [];
+			foreach ($candidates as $candidate) {
+				$uriIdsByUid[(int) $candidate['uid']][] = $candidate['uri-id'];
+			}
 
-				foreach ($candidates as $candidate) {
-					if (isset($ids[$candidate['post-user-id']])) {
-						$visible[] = $candidate['uri-id'];
-					}
+			$ids = [];
+			foreach ($uriIdsByUid as $threadUid => $uriIds) {
+				foreach ($this->database->toArray($this->database->p(
+					"SELECT `post-user`.`uri-id` FROM `post-user`
+						WHERE `post-user`.`uid` = ? AND `post-user`.`uri-id` IN (" . implode(', ', array_fill(0, count($uriIds), '?')) . ")
+						AND (`post-user`.`uid` = 0 OR NOT `post-user`.`global`) AND " . self::THREAD_VISIBLE,
+					...array_merge([$threadUid], $uriIds, [$uid]),
+				)) as $row) {
+					$ids[$threadUid][$row['uri-id']] = true;
+				}
+			}
+
+			foreach ($candidates as $candidate) {
+				if (isset($ids[(int) $candidate['uid']][$candidate['uri-id']])) {
+					$visible[] = $candidate['uri-id'];
 				}
 			}
 
