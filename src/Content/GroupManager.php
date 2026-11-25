@@ -209,7 +209,7 @@ class GroupManager
 		}
 
 		$pcids = array_column($this->getList($uid, false, true, true), 'pid');
-		$count = empty($pcids) ? 0 : array_sum($this->threads->countUnreadThreads($uid, $pcids));
+		$count = empty($pcids) ? 0 : array_sum($this->threads->countUnreadThreads($uid, $pcids, includeReferences: true));
 
 		$this->cache->set($key, $count, Duration::MINUTE);
 
@@ -225,7 +225,7 @@ class GroupManager
 	 */
 	public function markSeen(int $uid, int $pcid): void
 	{
-		$this->seen->markSeen($uid, [$pcid]);
+		$this->seen->markSeen($uid, [$pcid], includeReferences: true);
 		$this->invalidateUnreadCache($uid);
 	}
 
@@ -238,7 +238,7 @@ class GroupManager
 	 */
 	public function markAllSeen(int $uid, string $host = ''): void
 	{
-		$this->seen->markSeen($uid, array_column($this->getListByHost($uid, $host), 'pid'));
+		$this->seen->markSeen($uid, array_column($this->getListByHost($uid, $host), 'pid'), includeReferences: true);
 		$this->invalidateUnreadCache($uid);
 	}
 
@@ -442,7 +442,7 @@ class GroupManager
 	 */
 	public function getThreadIds(int $uid, int $pcid, int $start, int $limit): array
 	{
-		return $this->threads->getThreadIdsByComment($uid, $pcid, $start, $limit);
+		return $this->threads->getThreadIdsByComment($uid, $pcid, $start, $limit, includeReferences: true);
 	}
 
 	/**
@@ -462,7 +462,7 @@ class GroupManager
 
 		$stats = [];
 
-		foreach ($this->threads->countThreads($uid, $pcids) as $pcid => $count) {
+		foreach ($this->threads->countThreads($uid, $pcids, includeReferences: true) as $pcid => $count) {
 			$stats[$pcid] = [
 				'threads'   => $count['threads'],
 				'unread'    => 0,
@@ -470,7 +470,7 @@ class GroupManager
 			];
 		}
 
-		foreach ($this->threads->countUnreadThreads($uid, $pcids) as $pcid => $unread) {
+		foreach ($this->threads->countUnreadThreads($uid, $pcids, includeReferences: true) as $pcid => $unread) {
 			if (isset($stats[$pcid])) {
 				$stats[$pcid]['unread'] = $unread;
 			}

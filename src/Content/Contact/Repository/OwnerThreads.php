@@ -11,6 +11,7 @@ namespace Friendica\Content\Contact\Repository;
 
 use Friendica\Database\Database;
 use Friendica\Model\Item;
+use Friendica\Model\Tag;
 
 /**
  * Read repository for the threads of owner contacts, like groups or video channels.
@@ -18,6 +19,9 @@ use Friendica\Model\Item;
  */
 class OwnerThreads
 {
+	// A post that merely mentions a group (without being addressed to it via audience or exclusive mention) still counts as a group post.
+	public const MENTION_TYPES = [Tag::MENTION, Tag::EXCLUSIVE_MENTION];
+
 	// Like in Post::selectForUser(): hidden, deleted and blocked or ignored threads are skipped
 	private const THREAD_VISIBLE = "`post-user`.`visible` AND NOT `post-user`.`deleted`
 		AND NOT `post-user`.`author-id` IN (SELECT `cid` FROM `user-contact` WHERE `uid` = ? AND (`blocked` OR `ignored`))";
@@ -35,11 +39,12 @@ class OwnerThreads
 	 * @param int   $uid     User id
 	 * @param int[] $pcids   Public contact ids of the owners
 	 * @param int[] $gravity Gravities of the unread posts that are taken into account
+	 * @param bool  $includeReferences Also count the threads that are reshared by the owners (causer-id) or that mention them
 	 *
 	 * @return int[] Number of threads with unread posts, keyed by the public contact id. Owners without unread threads are missing.
 	 * @throws \Exception
 	 */
-	public function countUnreadThreads(int $uid, array $pcids, array $gravity = [Item::GRAVITY_PARENT, Item::GRAVITY_COMMENT]): array
+	public function countUnreadThreads(int $uid, array $pcids, array $gravity = [Item::GRAVITY_PARENT, Item::GRAVITY_COMMENT], bool $includeReferences = false): array
 	{
 		if (empty($pcids)) {
 			return [];
@@ -47,6 +52,58 @@ class OwnerThreads
 
 		$counts  = [];
 		$authors = $this->getIgnoredAuthors($uid);
+
+		if ($includeReferences) {
+			$pcidPlaceholders    = implode(', ', array_fill(0, count($pcids), '?'));
+			$typePlaceholders    = implode(', ', array_fill(0, count(self::MENTION_TYPES), '?'));
+			$gravityPlaceholders = implode(', ', array_fill(0, count($gravity), '?'));
+
+			// The join order is forced in every branch: The optimizer otherwise starts with all threads of the owners instead of the few unseen posts
+			$unread = $this->database->p(
+				"SELECT `gid`, COUNT(DISTINCT `uri-id`) AS `unread` FROM (
+					(SELECT `post-thread-user`.`owner-id` AS `gid`, `post-user`.`parent-uri-id` AS `uri-id` FROM `post-user`
+						STRAIGHT_JOIN `post-thread-user` ON `post-thread-user`.`uri-id` = `post-user`.`parent-uri-id` AND `post-thread-user`.`uid` = `post-user`.`uid`
+						WHERE `post-user`.`uid` = ? AND `post-user`.`unseen` AND NOT `post-user`.`hidden` AND NOT `post-user`.`deleted`
+						AND `post-user`.`gravity` IN ($gravityPlaceholders) AND `post-thread-user`.`owner-id` IN ($pcidPlaceholders)
+						AND NOT `post-thread-user`.`deleted`" . $this->excludeAuthors($authors) . ")
+					UNION
+					(SELECT `post-thread-user`.`causer-id` AS `gid`, `post-user`.`parent-uri-id` AS `uri-id` FROM `post-user`
+						STRAIGHT_JOIN `post-thread-user` ON `post-thread-user`.`uri-id` = `post-user`.`parent-uri-id` AND `post-thread-user`.`uid` = `post-user`.`uid`
+						WHERE `post-user`.`uid` = ? AND `post-user`.`unseen` AND NOT `post-user`.`hidden` AND NOT `post-user`.`deleted`
+						AND `post-user`.`gravity` IN ($gravityPlaceholders) AND `post-thread-user`.`causer-id` IN ($pcidPlaceholders)
+						AND NOT `post-thread-user`.`deleted`" . $this->excludeAuthors($authors) . ")
+					UNION
+					(SELECT `post-tag`.`cid` AS `gid`, `post-user`.`parent-uri-id` AS `uri-id` FROM `post-user`
+						STRAIGHT_JOIN `post-thread-user` ON `post-thread-user`.`uri-id` = `post-user`.`parent-uri-id` AND `post-thread-user`.`uid` = `post-user`.`uid`
+						INNER JOIN `post-tag` ON `post-tag`.`uri-id` = `post-thread-user`.`uri-id`
+						WHERE `post-user`.`uid` = ? AND `post-user`.`unseen` AND NOT `post-user`.`hidden` AND NOT `post-user`.`deleted`
+						AND `post-user`.`gravity` IN ($gravityPlaceholders) AND `post-tag`.`cid` IN ($pcidPlaceholders) AND `post-tag`.`type` IN ($typePlaceholders)
+						AND NOT `post-thread-user`.`deleted`" . $this->excludeAuthors($authors) . ")
+				) `owner_unread`
+				GROUP BY `gid`",
+				...array_merge(
+					[$uid],
+					$gravity,
+					$pcids,
+					$authors,
+					[$uid],
+					$gravity,
+					$pcids,
+					$authors,
+					[$uid],
+					$gravity,
+					$pcids,
+					self::MENTION_TYPES,
+					$authors,
+				),
+			);
+			while ($row = $this->database->fetch($unread)) {
+				$counts[$row['gid']] = (int) $row['unread'];
+			}
+			$this->database->close($unread);
+
+			return $counts;
+		}
 
 		// The join order is forced: The optimizer otherwise starts with all threads of the owners instead of the few unseen posts
 		$unread = $this->database->p(
@@ -77,11 +134,12 @@ class OwnerThreads
 	 *
 	 * @param int   $uid   User id
 	 * @param int[] $pcids Public contact ids of the owners
+	 * @param bool  $includeReferences Also count the threads that are reshared by the owners (causer-id) or that mention them
 	 *
 	 * @return array<int, array{threads: int, commented: string}> Keyed by the public contact id
 	 * @throws \Exception
 	 */
-	public function countThreads(int $uid, array $pcids): array
+	public function countThreads(int $uid, array $pcids, bool $includeReferences = false): array
 	{
 		if (empty($pcids)) {
 			return [];
@@ -90,6 +148,53 @@ class OwnerThreads
 		$counts = [];
 
 		$authors = $this->getIgnoredAuthors($uid);
+
+		if ($includeReferences) {
+			$pcidPlaceholders = implode(', ', array_fill(0, count($pcids), '?'));
+			$typePlaceholders = implode(', ', array_fill(0, count(self::MENTION_TYPES), '?'));
+
+			// Public threads are in the global copy, private ones in the copy of the user. Threads that are in both copies, or that
+			// match more than one of owner-id/causer-id/post-tag, are counted once.
+			$threads = $this->database->p(
+				"SELECT `gid`, COUNT(DISTINCT `uri-id`) AS `threads`, MAX(`commented`) AS `commented` FROM (
+					(SELECT `owner-id` AS `gid`, `uri-id`, `commented` FROM `post-thread-user` WHERE `uid` IN (0, ?)
+						AND `owner-id` IN ($pcidPlaceholders)
+						AND NOT `deleted`" . $this->excludeAuthors($authors) . ")
+					UNION
+					(SELECT `causer-id` AS `gid`, `uri-id`, `commented` FROM `post-thread-user` WHERE `uid` IN (0, ?)
+						AND `causer-id` IN ($pcidPlaceholders)
+						AND NOT `deleted`" . $this->excludeAuthors($authors) . ")
+					UNION
+					(SELECT `post-tag`.`cid` AS `gid`, `post-thread-user`.`uri-id`, `post-thread-user`.`commented` FROM `post-thread-user`
+						INNER JOIN `post-tag` ON `post-tag`.`uri-id` = `post-thread-user`.`uri-id`
+						WHERE `post-thread-user`.`uid` IN (0, ?)
+						AND `post-tag`.`cid` IN ($pcidPlaceholders) AND `post-tag`.`type` IN ($typePlaceholders)
+						AND NOT `post-thread-user`.`deleted`" . $this->excludeAuthors($authors) . ")
+				) `owner_threads`
+				GROUP BY `gid`",
+				...array_merge(
+					[$uid],
+					$pcids,
+					$authors,
+					[$uid],
+					$pcids,
+					$authors,
+					[$uid],
+					$pcids,
+					self::MENTION_TYPES,
+					$authors,
+				),
+			);
+			while ($row = $this->database->fetch($threads)) {
+				$counts[$row['gid']] = [
+					'threads'   => (int) $row['threads'],
+					'commented' => (string) $row['commented'],
+				];
+			}
+			$this->database->close($threads);
+
+			return $counts;
+		}
 
 		// Public threads are in the global copy, private ones in the copy of the user. Threads that are in both copies are counted once.
 		$threads = $this->database->p(
@@ -195,34 +300,68 @@ class OwnerThreads
 	 * @param int $uid   User id
 	 * @param int $pcid  Public contact id of the owner
 	 * @param int $start Offset
-	 * @param int $limit Number of threads
+	 * @param int  $limit Number of threads
+	 * @param bool $includeReferences Also fetch the threads that are reshared by the owner (causer-id) or that mention it
 	 *
 	 * @return int[] Uri-ids of the threads
 	 * @throws \Exception
 	 */
-	public function getThreadIdsByComment(int $uid, int $pcid, int $start, int $limit): array
+	public function getThreadIdsByComment(int $uid, int $pcid, int $start, int $limit, bool $includeReferences = false): array
 	{
 		$wanted  = $start + $limit;
 		$size    = $wanted + 5;
 		$offset  = 0;
 		$visible = [];
 
+		$typePlaceholders = implode(', ', array_fill(0, count(self::MENTION_TYPES), '?'));
+
 		do {
-			$candidates = $this->database->toArray($this->database->p(
-				"(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = 0 AND `owner-id` = ? AND NOT `deleted`
-					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
-				UNION ALL
-				(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = ? AND `owner-id` = ? AND NOT `deleted`
-					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
-				ORDER BY `commented` DESC, `uri-id` DESC LIMIT ? OFFSET ?",
-				$pcid,
-				$offset + $size,
-				$uid,
-				$pcid,
-				$offset + $size,
-				$size,
-				$offset,
-			));
+			if ($includeReferences) {
+				// A thread belongs to the owner when it is addressed to it or reshared by it (owner-id/causer-id of either copy of the
+				// thread), or when it merely mentions it (post-tag). The same uri-id can surface from more than one branch, so the
+				// result is deduplicated below instead of relying on the (cheaper) UNION ALL to do it.
+				$candidates = $this->database->toArray($this->database->p(
+					"(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = 0 AND (`owner-id` = ? OR `causer-id` = ?) AND NOT `deleted`
+						ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+					UNION ALL
+					(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = ? AND (`owner-id` = ? OR `causer-id` = ?) AND NOT `deleted`
+						ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+					UNION ALL
+					(SELECT `post-thread-user`.`uri-id`, `post-thread-user`.`uid`, `post-thread-user`.`post-user-id`, `post-thread-user`.`author-id`, `post-thread-user`.`commented` FROM `post-thread-user`
+						INNER JOIN `post-tag` ON `post-tag`.`uri-id` = `post-thread-user`.`uri-id`
+						WHERE `post-thread-user`.`uid` = 0 AND `post-tag`.`cid` = ? AND `post-tag`.`type` IN ($typePlaceholders) AND NOT `post-thread-user`.`deleted`
+						ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+					UNION ALL
+					(SELECT `post-thread-user`.`uri-id`, `post-thread-user`.`uid`, `post-thread-user`.`post-user-id`, `post-thread-user`.`author-id`, `post-thread-user`.`commented` FROM `post-thread-user`
+						INNER JOIN `post-tag` ON `post-tag`.`uri-id` = `post-thread-user`.`uri-id`
+						WHERE `post-thread-user`.`uid` = ? AND `post-tag`.`cid` = ? AND `post-tag`.`type` IN ($typePlaceholders) AND NOT `post-thread-user`.`deleted`
+						ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ? OFFSET ?",
+					...array_merge(
+						[$pcid, $pcid, $offset + $size],
+						[$uid, $pcid, $pcid, $offset + $size],
+						array_merge([$pcid], self::MENTION_TYPES, [$offset + $size]),
+						array_merge([$uid, $pcid], self::MENTION_TYPES, [$offset + $size]),
+						[$size, $offset],
+					),
+				));
+			} else {
+				$candidates = $this->database->toArray($this->database->p(
+					"(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = 0 AND `owner-id` = ? AND NOT `deleted`
+						ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+					UNION ALL
+					(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = ? AND `owner-id` = ? AND NOT `deleted`
+						ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ? OFFSET ?",
+					$pcid,
+					$offset + $size,
+					$uid,
+					$pcid,
+					$offset + $size,
+					$size,
+					$offset,
+				));
+			}
 
 			$complete = count($candidates) < $size;
 			$visible  = array_values(array_unique(array_merge($visible, $this->filterVisibleThreads($uid, $candidates))));

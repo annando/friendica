@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Friendica\Content\Contact\Service;
 
+use Friendica\Content\Contact\Repository\OwnerThreads;
 use Friendica\Model\Item;
 
 /**
@@ -22,11 +23,24 @@ class OwnerThreadSeen
 	 *
 	 * @param int   $uid   User id
 	 * @param int[] $pcids Public contact ids of the owners
+	 * @param bool  $includeReferences Also mark the threads that are reshared by the owners (causer-id) or that mention them
 	 * @throws \Exception
 	 */
-	public function markSeen(int $uid, array $pcids): void
+	public function markSeen(int $uid, array $pcids, bool $includeReferences = false): void
 	{
 		if (empty($pcids)) {
+			return;
+		}
+
+		if ($includeReferences) {
+			$placeholders = implode(', ', array_fill(0, count($pcids), '?'));
+
+			$condition = "(SELECT `uri-id` FROM `post-thread-user` WHERE `uid` = ? AND (`owner-id` IN ($placeholders) OR `causer-id` IN ($placeholders))
+				UNION
+				SELECT `uri-id` FROM `post-tag` WHERE `cid` IN ($placeholders) AND `type` IN (" . implode(', ', array_fill(0, count(OwnerThreads::MENTION_TYPES), '?')) . '))';
+
+			$pcids = array_values($pcids);
+			Item::update(['unseen' => false], array_merge(["`uid` = ? AND `unseen` AND `parent-uri-id` IN " . $condition, $uid, $uid], $pcids, $pcids, $pcids, OwnerThreads::MENTION_TYPES));
 			return;
 		}
 
