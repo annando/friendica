@@ -224,10 +224,11 @@ class ActivityPub
 	 * @param integer $uid User ID
 	 * @param integer $max Maximum number of activities to fetch (0 = all)
 	 * @param boolean $latest Fetch the latest activities from the last page of outboxes that are sorted ascending (like NodeBB)
+	 * @param boolean $follow_first Follow a linked "first" page. Disabled for that page, so that a remote server can't cause an endless loop
 	 * @return void
 	 * @throws \Friendica\Network\HTTPException\InternalServerErrorException
 	 */
-	public static function fetchOutbox(string $url, int $uid, int $max = 0, bool $latest = false)
+	public static function fetchOutbox(string $url, int $uid, int $max = 0, bool $latest = false, bool $follow_first = true)
 	{
 		$data = HTTPSignature::fetch($url, $uid);
 		if (empty($data)) {
@@ -246,10 +247,13 @@ class ActivityPub
 			$items = $data['orderedItems'];
 		} elseif (!empty($data['first']['orderedItems'])) {
 			$items = $data['first']['orderedItems'];
-		} elseif (!empty($data['first'])) {
-			self::fetchOutbox($data['first'], $uid, $max);
+		} elseif ($follow_first && !empty($data['first']) && is_string($data['first'])) {
+			self::fetchOutbox($data['first'], $uid, $max, false, false);
 			return;
 		} else {
+			if (!empty($data['first'])) {
+				DI::logger()->info('Not following the "first" page of the outbox', ['url' => $url, 'uid' => $uid, 'first' => $data['first']]);
+			}
 			$items = [];
 		}
 
