@@ -361,6 +361,11 @@ return [
 		// If set true registration is only possible after a current member of the node has sent an invitation.
 		'invitation_only' => false,
 
+		// jamendo_client_id (String)
+		// Client id for the Jamendo API, see https://devportal.jamendo.com. With a client id the tracks of received listen activities
+		// are also searched at Jamendo, see "listen_track_lookup".
+		'jamendo_client_id' => '',
+
 		// like_no_comment (Boolean)
 		// Don't update the "commented" value of an item when it is liked.
 		'like_no_comment' => false,
@@ -368,6 +373,12 @@ return [
 		// limited_servers (String)
 		// A comma separated list of server hostnames that should get limited profile data
 		'limited_servers' => '',
+
+		// listen_track_lookup (Boolean)
+		// Search the tracks of received listen activities (scrobbles) at MusicBrainz, Deezer, iTunes and Audius,
+		// with configured credentials also at Jamendo and YouTube, see "jamendo_client_id" and "youtube_api_key".
+		// Artist, title and album of the tracks are sent to these services.
+		'listen_track_lookup' => true,
 
 		// local_tags (Boolean)
 		// If activated, all hashtags will point to the local server.
@@ -709,6 +720,11 @@ return [
 		// xrd_timeout (Integer)
 		// Timeout in seconds for fetching the XRD links and other requests with an expected shorter timeout
 		'xrd_timeout' => 20,
+
+		// youtube_api_key (String)
+		// API key for the YouTube Data API v3. With an API key the tracks of received listen activities are also searched at YouTube,
+		// see "listen_track_lookup". Every search costs 100 units of the daily quota of 10,000 units.
+		'youtube_api_key' => '',
 	],
 	'performance' => [
 		// max_response_data_size (Integer)

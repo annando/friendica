@@ -1,6 +1,6 @@
 -- ------------------------------------------
 -- Friendica
--- DB_UPDATE_VERSION 1611
+-- DB_UPDATE_VERSION 1612
 -- ------------------------------------------
 
 
@@ -932,6 +932,55 @@ CREATE TABLE IF NOT EXISTS `key-value` (
 ) DEFAULT COLLATE utf8mb4_general_ci COMMENT='A key value storage';
 
 --
+-- TABLE track
+--
+CREATE TABLE IF NOT EXISTS `track` (
+	`id` int unsigned NOT NULL auto_increment COMMENT 'sequential ID',
+	`source` tinyint unsigned NOT NULL COMMENT 'Music service the data is from (1 = MusicBrainz, 2 = Deezer, 3 = iTunes, 4 = Audius, 5 = Jamendo, 6 = YouTube)',
+	`source-id` varbinary(64) NOT NULL COMMENT 'Id of the track at the music service',
+	`artist` varchar(255) NOT NULL DEFAULT '' COMMENT 'Artist',
+	`title` varchar(255) NOT NULL DEFAULT '' COMMENT 'Title of the track',
+	`album` varchar(255) COMMENT 'Album',
+	`length` int unsigned COMMENT 'Length of the track in milliseconds',
+	`isrc` varbinary(12) COMMENT 'International Standard Recording Code',
+	`musicbrainz-id` varbinary(36) COMMENT 'MusicBrainz recording id',
+	`url` varbinary(383) NOT NULL DEFAULT '' COMMENT 'Link to the track at the music service',
+	`album-image` varbinary(383) COMMENT 'Link to the album cover',
+	`release-date` varbinary(10) COMMENT 'Release date (YYYY, YYYY-MM or YYYY-MM-DD)',
+	`explicit` boolean COMMENT 'The track has explicit lyrics',
+	`created` datetime NOT NULL DEFAULT '0001-01-01 00:00:00' COMMENT 'Creation date',
+	`updated` datetime NOT NULL DEFAULT '0001-01-01 00:00:00' COMMENT 'Date of the last update',
+	 PRIMARY KEY(`id`),
+	 UNIQUE INDEX `source_source-id` (`source`,`source-id`),
+	 INDEX `isrc` (`isrc`),
+	 INDEX `musicbrainz-id` (`musicbrainz-id`)
+) DEFAULT COLLATE utf8mb4_general_ci COMMENT='Tracks with the data of the music service they had been found at';
+
+--
+-- TABLE track-genre
+--
+CREATE TABLE IF NOT EXISTS `track-genre` (
+	`track-id` int unsigned NOT NULL COMMENT 'Link to the track table',
+	`genre` varchar(64) NOT NULL COMMENT 'Name of the genre',
+	 PRIMARY KEY(`track-id`,`genre`),
+	 INDEX `genre` (`genre`),
+	FOREIGN KEY (`track-id`) REFERENCES `track` (`id`) ON UPDATE RESTRICT ON DELETE CASCADE
+) DEFAULT COLLATE utf8mb4_general_ci COMMENT='Genres of a track';
+
+--
+-- TABLE track-service
+--
+CREATE TABLE IF NOT EXISTS `track-service` (
+	`track-id` int unsigned NOT NULL COMMENT 'Link to the track table',
+	`service` tinyint unsigned NOT NULL COMMENT 'Music service (1 = Spotify, 2 = Deezer, 3 = YouTube, 4 = Apple Music, 5 = Tidal, 6 = SoundCloud, 7 = Bandcamp, 8 = Audius, 9 = Jamendo)',
+	`service-id` varbinary(64) COMMENT 'Id of the track at the music service, if it can be taken from the link',
+	`url` varbinary(383) NOT NULL DEFAULT '' COMMENT 'Link to the track at the music service',
+	 PRIMARY KEY(`track-id`,`service`),
+	 INDEX `service_service-id` (`service`,`service-id`),
+	FOREIGN KEY (`track-id`) REFERENCES `track` (`id`) ON UPDATE RESTRICT ON DELETE CASCADE
+) DEFAULT COLLATE utf8mb4_general_ci COMMENT='Links to a track at music services';
+
+--
 -- TABLE listen-track
 --
 CREATE TABLE IF NOT EXISTS `listen-track` (
@@ -942,9 +991,14 @@ CREATE TABLE IF NOT EXISTS `listen-track` (
 	`album` varchar(255) COMMENT 'Album as received',
 	`length` int unsigned COMMENT 'Length of the track in milliseconds',
 	`musicbrainz-id` varbinary(36) COMMENT 'MusicBrainz recording id as received',
+	`track-id` int unsigned COMMENT 'Link to the track table, empty when the track hadn\'t been found yet',
+	`resolve-attempts` tinyint unsigned NOT NULL DEFAULT 0 COMMENT 'Number of unsuccessful attempts to find the track at the music services',
+	`next-resolve` datetime COMMENT 'Date of the next attempt to find the track at the music services',
 	`created` datetime NOT NULL DEFAULT '0001-01-01 00:00:00' COMMENT 'Creation date',
 	 PRIMARY KEY(`id`),
-	 UNIQUE INDEX `hash` (`hash`)
+	 UNIQUE INDEX `hash` (`hash`),
+	 INDEX `track-id_next-resolve` (`track-id`,`next-resolve`),
+	FOREIGN KEY (`track-id`) REFERENCES `track` (`id`) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) DEFAULT COLLATE utf8mb4_general_ci COMMENT='Tracks as they are received in listen activities, before any normalisation';
 
 --

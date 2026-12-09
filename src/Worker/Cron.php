@@ -72,6 +72,9 @@ class Cron
 		// Update tag relay subscriptions
 		Worker::add(Worker::PRIORITY_LOW, 'UpdateTagRelaySubscriptions');
 
+		// Search the tracks of listen activities at the music services
+		Worker::add(Worker::PRIORITY_LOW, 'ResolveListenTracks');
+
 		// Hourly cron calls
 		if ((DI::keyValue()->get('last_cron_hourly') ?? 0) + 3600 < time()) {
 			// Update trending tags cache for the community page

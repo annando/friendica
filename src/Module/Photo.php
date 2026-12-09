@@ -313,6 +313,13 @@ class Photo extends BaseApi
 				}
 
 				return MPhoto::createPhotoForExternalResource($link['url'], (int) DI::userSession()->getLocalUserId(), $link['mimetype'] ?? '', $link['blurhash'] ?? '', $link['width'] ?? 0, $link['height'] ?? 0);
+			case 'track':
+				$track = DBA::selectFirst('track', ['album-image'], ['id' => $id]);
+				if (empty($track['album-image'])) {
+					return false;
+				}
+
+				return MPhoto::createPhotoForExternalResource($track['album-image'], (int) DI::userSession()->getLocalUserId());
 			case 'contact':
 				$fields  = ['uid', 'uri-id', 'url', 'nurl', 'avatar', 'photo', 'blurhash', 'xmpp', 'addr', 'network', 'failed', 'updated', 'next-update'];
 				$contact = Contact::getById($id, $fields);

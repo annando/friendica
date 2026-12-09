@@ -1,0 +1,25 @@
+{
+	"id": 14879699,
+	"title": "OK Computer",
+	"upc": "634904078164",
+	"link": "https://www.deezer.com/album/14879699",
+	"cover_xl": "https://cdn-images.dzcdn.net/images/cover/05a186e0a859a36f9cd51cdae2158fe1/1000x1000-000000-80-0-0.jpg",
+	"genre_id": 85,
+	"genres": {
+		"data": [
+			{
+				"id": 85,
+				"name": "Alternative",
+				"picture": "https://api.deezer.com/genre/85/image",
+				"type": "genre"
+			}
+		]
+	},
+	"label": "XL Recordings",
+	"nb_tracks": 12,
+	"duration": 3216,
+	"release_date": "1997-06-17",
+	"record_type": "album",
+	"explicit_lyrics": false,
+	"type": "album"
+}

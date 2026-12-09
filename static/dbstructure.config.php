@@ -44,7 +44,7 @@ use Friendica\Database\DBA;
 
 // This file is required several times during the test in DbaDefinition which justifies this condition
 if (!defined('DB_UPDATE_VERSION')) {
-	define('DB_UPDATE_VERSION', 1611);
+	define('DB_UPDATE_VERSION', 1612);
 }
 
 return [
@@ -965,21 +965,75 @@ return [
 			"PRIMARY" => ["k"],
 		],
 	],
+	"track" => [
+		"comment" => "Tracks with the data of the music service they had been found at",
+		"fields"  => [
+			"id"             => ["type" => "int unsigned", "not null" => "1", "extra" => "auto_increment", "primary" => "1", "comment" => "sequential ID"],
+			"source"         => ["type" => "tinyint unsigned", "not null" => "1", "comment" => "Music service the data is from (1 = MusicBrainz, 2 = Deezer, 3 = iTunes, 4 = Audius, 5 = Jamendo, 6 = YouTube)"],
+			"source-id"      => ["type" => "varbinary(64)", "not null" => "1", "comment" => "Id of the track at the music service"],
+			"artist"         => ["type" => "varchar(255)", "not null" => "1", "default" => "", "comment" => "Artist"],
+			"title"          => ["type" => "varchar(255)", "not null" => "1", "default" => "", "comment" => "Title of the track"],
+			"album"          => ["type" => "varchar(255)", "comment" => "Album"],
+			"length"         => ["type" => "int unsigned", "comment" => "Length of the track in milliseconds"],
+			"isrc"           => ["type" => "varbinary(12)", "comment" => "International Standard Recording Code"],
+			"musicbrainz-id" => ["type" => "varbinary(36)", "comment" => "MusicBrainz recording id"],
+			"url"            => ["type" => "varbinary(383)", "not null" => "1", "default" => "", "comment" => "Link to the track at the music service"],
+			"album-image"    => ["type" => "varbinary(383)", "comment" => "Link to the album cover"],
+			"release-date"   => ["type" => "varbinary(10)", "comment" => "Release date (YYYY, YYYY-MM or YYYY-MM-DD)"],
+			"explicit"       => ["type" => "boolean", "comment" => "The track has explicit lyrics"],
+			"created"        => ["type" => "datetime", "not null" => "1", "default" => DBA::NULL_DATETIME, "comment" => "Creation date"],
+			"updated"        => ["type" => "datetime", "not null" => "1", "default" => DBA::NULL_DATETIME, "comment" => "Date of the last update"],
+		],
+		"indexes" => [
+			"PRIMARY"          => ["id"],
+			"source_source-id" => ["UNIQUE", "source", "source-id"],
+			"isrc"             => ["isrc"],
+			"musicbrainz-id"   => ["musicbrainz-id"],
+		],
+	],
+	"track-genre" => [
+		"comment" => "Genres of a track",
+		"fields"  => [
+			"track-id" => ["type" => "int unsigned", "not null" => "1", "primary" => "1", "foreign" => ["track" => "id"], "comment" => "Link to the track table"],
+			"genre"    => ["type" => "varchar(64)", "not null" => "1", "primary" => "1", "comment" => "Name of the genre"],
+		],
+		"indexes" => [
+			"PRIMARY" => ["track-id", "genre"],
+			"genre"   => ["genre"],
+		],
+	],
+	"track-service" => [
+		"comment" => "Links to a track at music services",
+		"fields"  => [
+			"track-id"   => ["type" => "int unsigned", "not null" => "1", "primary" => "1", "foreign" => ["track" => "id"], "comment" => "Link to the track table"],
+			"service"    => ["type" => "tinyint unsigned", "not null" => "1", "primary" => "1", "comment" => "Music service (1 = Spotify, 2 = Deezer, 3 = YouTube, 4 = Apple Music, 5 = Tidal, 6 = SoundCloud, 7 = Bandcamp, 8 = Audius, 9 = Jamendo)"],
+			"service-id" => ["type" => "varbinary(64)", "comment" => "Id of the track at the music service, if it can be taken from the link"],
+			"url"        => ["type" => "varbinary(383)", "not null" => "1", "default" => "", "comment" => "Link to the track at the music service"],
+		],
+		"indexes" => [
+			"PRIMARY"            => ["track-id", "service"],
+			"service_service-id" => ["service", "service-id"],
+		],
+	],
 	"listen-track" => [
 		"comment" => "Tracks as they are received in listen activities, before any normalisation",
 		"fields"  => [
-			"id"             => ["type" => "int unsigned", "not null" => "1", "extra" => "auto_increment", "primary" => "1", "comment" => "sequential ID"],
-			"hash"           => ["type" => "varbinary(64)", "not null" => "1", "comment" => "SHA-256 hash of the lowercased artist, title and album"],
-			"artist"         => ["type" => "varchar(255)", "not null" => "1", "default" => "", "comment" => "Artist as received"],
-			"title"          => ["type" => "varchar(255)", "not null" => "1", "default" => "", "comment" => "Title as received"],
-			"album"          => ["type" => "varchar(255)", "comment" => "Album as received"],
-			"length"         => ["type" => "int unsigned", "comment" => "Length of the track in milliseconds"],
-			"musicbrainz-id" => ["type" => "varbinary(36)", "comment" => "MusicBrainz recording id as received"],
-			"created"        => ["type" => "datetime", "not null" => "1", "default" => DBA::NULL_DATETIME, "comment" => "Creation date"],
+			"id"               => ["type" => "int unsigned", "not null" => "1", "extra" => "auto_increment", "primary" => "1", "comment" => "sequential ID"],
+			"hash"             => ["type" => "varbinary(64)", "not null" => "1", "comment" => "SHA-256 hash of the lowercased artist, title and album"],
+			"artist"           => ["type" => "varchar(255)", "not null" => "1", "default" => "", "comment" => "Artist as received"],
+			"title"            => ["type" => "varchar(255)", "not null" => "1", "default" => "", "comment" => "Title as received"],
+			"album"            => ["type" => "varchar(255)", "comment" => "Album as received"],
+			"length"           => ["type" => "int unsigned", "comment" => "Length of the track in milliseconds"],
+			"musicbrainz-id"   => ["type" => "varbinary(36)", "comment" => "MusicBrainz recording id as received"],
+			"track-id"         => ["type" => "int unsigned", "foreign" => ["track" => "id", "on delete" => "restrict"], "comment" => "Link to the track table, empty when the track hadn't been found yet"],
+			"resolve-attempts" => ["type" => "tinyint unsigned", "not null" => "1", "default" => "0", "comment" => "Number of unsuccessful attempts to find the track at the music services"],
+			"next-resolve"     => ["type" => "datetime", "comment" => "Date of the next attempt to find the track at the music services"],
+			"created"          => ["type" => "datetime", "not null" => "1", "default" => DBA::NULL_DATETIME, "comment" => "Creation date"],
 		],
 		"indexes" => [
-			"PRIMARY" => ["id"],
-			"hash"    => ["UNIQUE", "hash"],
+			"PRIMARY"               => ["id"],
+			"hash"                  => ["UNIQUE", "hash"],
+			"track-id_next-resolve" => ["track-id", "next-resolve"],
 		],
 	],
 	"listen" => [

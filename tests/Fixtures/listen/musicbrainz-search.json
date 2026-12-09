@@ -1,0 +1,46 @@
+{
+	"created": "2026-12-08T23:22:02.106Z",
+	"count": 1,
+	"offset": 0,
+	"recordings": [
+		{
+			"id": "1065bb12-3fe2-47ab-8c34-9f06eb03f60a",
+			"score": 100,
+			"artist-credit-id": "3d9fbd7b-09f7-4aa0-aa5b-1ae739fe9fc9",
+			"title": "Blink Twice",
+			"length": 200205,
+			"video": null,
+			"artist-credit": [
+				{
+					"name": "Rose Gray",
+					"artist": {
+						"id": "32a49e9e-2434-49ab-9194-3985d757de40",
+						"name": "Rose Gray",
+						"sort-name": "Gray, Rose"
+					}
+				}
+			],
+			"first-release-date": "2026-09-24",
+			"releases": [
+				{
+					"id": "25a7a996-982e-4c77-9b5b-904ea7f6567e",
+					"status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+					"artist-credit-id": "3d9fbd7b-09f7-4aa0-aa5b-1ae739fe9fc9",
+					"count": 1,
+					"title": "Blink Twice",
+					"status": "Official",
+					"release-group": {
+						"id": "3cf439dd-2517-4729-a28f-a08ff4de3d8f",
+						"type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+						"primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+						"title": "Blink Twice",
+						"primary-type": "Single"
+					},
+					"date": "2026-09-24",
+					"country": "XW",
+					"track-count": 1
+				}
+			]
+		}
+	]
+}

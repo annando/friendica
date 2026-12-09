@@ -1,0 +1,310 @@
+{
+	"video": false,
+	"title": "Karma Police",
+	"id": "9e2ad5bc-c6f9-40d2-a36f-3122ee2072a3",
+	"first-release-date": "1997-05-21",
+	"disambiguation": "",
+	"artist-credit": [
+		{
+			"name": "Radiohead",
+			"joinphrase": "",
+			"artist": {
+				"name": "Radiohead",
+				"id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+				"disambiguation": "",
+				"type": "Group",
+				"country": "GB",
+				"sort-name": "Radiohead"
+			}
+		}
+	],
+	"releases": [
+		{
+			"title": "OK Computer",
+			"release-group": {
+				"secondary-types": [],
+				"id": "b1392450-e666-3926-a536-22c65f834433",
+				"first-release-date": "1997-05-21",
+				"primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+				"disambiguation": "",
+				"secondary-type-ids": [],
+				"title": "OK Computer",
+				"primary-type": "Album"
+			},
+			"date": "1997-05-21",
+			"id": "1834eae1-741b-3c03-9ca5-0df3decb43ea",
+			"disambiguation": "",
+			"artist-credit": [
+				{
+					"artist": {
+						"country": "GB",
+						"sort-name": "Radiohead",
+						"id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+						"name": "Radiohead",
+						"disambiguation": "",
+						"type": "Group"
+					},
+					"name": "Radiohead",
+					"joinphrase": ""
+				}
+			],
+			"status": "Official",
+			"country": "JP"
+		},
+		{
+			"country": "GB",
+			"status": "Official",
+			"date": "1997-06-16",
+			"id": "fba5f8fe-c6c8-4511-8562-c9febf482674",
+			"disambiguation": "",
+			"artist-credit": [
+				{
+					"name": "Radiohead",
+					"joinphrase": "",
+					"artist": {
+						"disambiguation": "",
+						"type": "Group",
+						"name": "Radiohead",
+						"id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+						"sort-name": "Radiohead",
+						"country": "GB"
+					}
+				}
+			],
+			"release-group": {
+				"secondary-types": [],
+				"id": "b1392450-e666-3926-a536-22c65f834433",
+				"first-release-date": "1997-05-21",
+				"primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+				"disambiguation": "",
+				"secondary-type-ids": [],
+				"title": "OK Computer",
+				"primary-type": "Album"
+			},
+			"title": "OK Computer"
+		},
+		{
+			"release-group": {
+				"secondary-type-ids": [],
+				"primary-type": "Album",
+				"title": "OK Computer",
+				"secondary-types": [],
+				"primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+				"id": "b1392450-e666-3926-a536-22c65f834433",
+				"first-release-date": "1997-05-21",
+				"disambiguation": ""
+			},
+			"title": "OK Computer",
+			"id": "c7569949-0f67-4682-a0d8-75c4290c52dc",
+			"date": "1997-06-16",
+			"artist-credit": [
+				{
+					"artist": {
+						"sort-name": "Radiohead",
+						"country": "GB",
+						"type": "Group",
+						"disambiguation": "",
+						"name": "Radiohead",
+						"id": "a74b1b7f-71a5-4011-9441-d0b5e4122711"
+					},
+					"name": "Radiohead",
+					"joinphrase": ""
+				}
+			],
+			"disambiguation": "EMI SWINDON",
+			"country": "XE",
+			"status": "Official"
+		}
+	],
+	"genres": [
+		{
+			"disambiguation": "",
+			"name": "alternative rock",
+			"count": 13,
+			"id": "ceeaa283-5d7b-4202-8d1d-e25d116b2a18"
+		},
+		{
+			"id": "26af3760-750a-4b5e-a699-78c87697585a",
+			"count": 1,
+			"name": "arena rock",
+			"disambiguation": ""
+		},
+		{
+			"disambiguation": "",
+			"count": 2,
+			"name": "art rock",
+			"id": "b7ef058e-6d83-4ca4-8123-9724bff4648b"
+		},
+		{
+			"disambiguation": "",
+			"id": "ccd19ebf-052c-4afe-8ad9-fbb0a73f94a7",
+			"name": "indie rock",
+			"count": 1
+		},
+		{
+			"disambiguation": "",
+			"id": "34cd43be-4711-4e77-a25c-c6d6a4bf3cb4",
+			"count": 2,
+			"name": "piano rock"
+		},
+		{
+			"disambiguation": "",
+			"name": "pop",
+			"count": 1,
+			"id": "911c7bbb-172d-4df8-9478-dbff4296e791"
+		},
+		{
+			"id": "a493b79c-4072-4371-a14c-446b1027982a",
+			"count": 2,
+			"name": "post-britpop",
+			"disambiguation": ""
+		},
+		{
+			"disambiguation": "",
+			"name": "rock",
+			"count": 3,
+			"id": "0e3fc579-2d24-4f20-9dae-736e1ec78798"
+		}
+	],
+	"tags": [],
+	"length": 262426,
+	"relations": [
+		{
+			"source-credit": "",
+			"attribute-values": {},
+			"target-credit": "",
+			"ended": false,
+			"target-type": "url",
+			"end": null,
+			"direction": "forward",
+			"type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+			"begin": null,
+			"url": {
+				"resource": "https://open.spotify.com/track/63OQupATfueTdZMWTxW03A",
+				"id": "af4942c8-badd-424a-af38-0879c085015b"
+			},
+			"type": "free streaming",
+			"attribute-ids": {}
+		},
+		{
+			"direction": "forward",
+			"target-type": "url",
+			"end": null,
+			"ended": false,
+			"attribute-values": {},
+			"target-credit": "",
+			"source-credit": "",
+			"attribute-ids": {},
+			"type": "free streaming",
+			"url": {
+				"resource": "https://www.deezer.com/track/138539981",
+				"id": "043e5d57-de1e-47aa-84e9-f0170f04ccea"
+			},
+			"begin": null,
+			"type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c"
+		},
+		{
+			"ended": false,
+			"end": null,
+			"target-type": "url",
+			"direction": "forward",
+			"source-credit": "",
+			"attribute-values": {},
+			"target-credit": "",
+			"type": "free streaming",
+			"attribute-ids": {
+				"video": "112054d5-e706-4dd8-99ea-09aabee36cd6"
+			},
+			"type-id": "7e41ef12-a124-4324-afdb-fdbae687a89c",
+			"begin": null,
+			"url": {
+				"id": "4f3a98d2-de85-4fdc-bf12-1779fbf0281f",
+				"resource": "https://www.youtube.com/watch?v=1uYWYWPc9HU"
+			}
+		},
+		{
+			"ended": false,
+			"direction": "forward",
+			"target-type": "url",
+			"end": null,
+			"source-credit": "",
+			"attribute-values": {},
+			"target-credit": "",
+			"attribute-ids": {},
+			"type": "purchase for download",
+			"type-id": "92777657-504c-4acb-bd33-51a201bd57e1",
+			"url": {
+				"id": "e7248042-0dda-4f18-8801-b275746cb57a",
+				"resource": "https://music.apple.com/gb/song/1097861836"
+			},
+			"begin": null
+		},
+		{
+			"source-credit": "",
+			"target-credit": "",
+			"attribute-values": {},
+			"ended": false,
+			"end": null,
+			"target-type": "url",
+			"direction": "forward",
+			"type-id": "b5f3058a-666c-406f-aafb-f9249fc7b122",
+			"begin": null,
+			"url": {
+				"id": "e7248042-0dda-4f18-8801-b275746cb57a",
+				"resource": "https://music.apple.com/gb/song/1097861836"
+			},
+			"type": "streaming",
+			"attribute-ids": {}
+		},
+		{
+			"url": {
+				"id": "3d6a9ce7-7732-418f-94cf-876593dd0ff4",
+				"resource": "https://tidal.com/track/58990516"
+			},
+			"begin": null,
+			"type-id": "b5f3058a-666c-406f-aafb-f9249fc7b122",
+			"attribute-ids": {},
+			"type": "streaming",
+			"target-credit": "",
+			"attribute-values": {},
+			"source-credit": "",
+			"direction": "forward",
+			"target-type": "url",
+			"end": null,
+			"ended": false
+		},
+		{
+			"ended": true,
+			"work": {
+				"iswcs": [
+					"T-010.257.774-1"
+				],
+				"language": "eng",
+				"attributes": [],
+				"type-id": "f061270a-2fd6-32f1-a641-f0f8676d14e6",
+				"languages": [
+					"eng"
+				],
+				"disambiguation": "",
+				"type": "Song",
+				"id": "babefb9d-3d87-3378-bfac-e13f89ae7a48",
+				"title": "Karma Police"
+			},
+			"target-type": "work",
+			"end": "1997-03",
+			"direction": "forward",
+			"source-credit": "",
+			"target-credit": "",
+			"attribute-values": {},
+			"type": "performance",
+			"attribute-ids": {},
+			"type-id": "a3005666-a872-32c3-ad06-98af558e99b0",
+			"begin": "1996-07"
+		}
+	],
+	"isrcs": [
+		"GBAYE9701368",
+		"GBAYE9701424",
+		"GBBKS1700112"
+	]
+}

@@ -1,0 +1,74 @@
+{
+	"headers": {
+		"status": "success",
+		"code": 0,
+		"error_message": "",
+		"warnings": "",
+		"results_count": 2
+	},
+	"results": [
+		{
+			"id": "1848357",
+			"name": "mañana será tarde",
+			"duration": 272,
+			"artist_id": "421168",
+			"artist_name": "fankel",
+			"album_name": "mañana será tarde",
+			"album_id": "368084",
+			"releasedate": "2021-04-11",
+			"album_image": "https://usercontent.jamendo.com?type=album&id=368084&width=300&trackid=1848357",
+			"shareurl": "https://www.jamendo.com/track/1848357",
+			"image": "https://usercontent.jamendo.com?type=album&id=368084&width=300&trackid=1848357",
+			"musicinfo": {
+				"vocalinstrumental": "instrumental",
+				"lang": "",
+				"gender": "",
+				"acousticelectric": "electric",
+				"speed": "high",
+				"tags": {
+					"genres": [
+						"rock"
+					],
+					"instruments": [
+						"bass",
+						"guitar"
+					],
+					"vartags": [
+						"groovy",
+						"happy"
+					]
+				}
+			}
+		},
+		{
+			"id": "1880336",
+			"name": "Queensland [\n        High Energy Funk Instrumental\n      ]      ",
+			"duration": 147,
+			"artist_id": "540929",
+			"artist_name": "Lofi Lopez",
+			"album_name": "Queensland [\n        High Energy Funk Instrumental\n      ]      ",
+			"album_id": "452525",
+			"releasedate": "2021-08-24",
+			"album_image": "https://usercontent.jamendo.com?type=album&id=452525&width=300&trackid=1880336",
+			"shareurl": "https://www.jamendo.com/track/1880336",
+			"image": "https://usercontent.jamendo.com?type=album&id=452525&width=300&trackid=1880336",
+			"musicinfo": {
+				"vocalinstrumental": "instrumental",
+				"lang": "",
+				"gender": "",
+				"acousticelectric": "electric",
+				"speed": "high",
+				"tags": {
+					"genres": [
+						"funk"
+					],
+					"instruments": [],
+					"vartags": [
+						"groovy",
+						"neutral"
+					]
+				}
+			}
+		}
+	]
+}

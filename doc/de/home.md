@@ -36,6 +36,7 @@
 * [Installation eines ejabberd Servers (XMPP-Chat) mit synchronisierten Anmeldedaten](help/admin/install-ejabberd) (EN)
 * [Betreibe deine Seite mit einem SSL-Zertifikat](help/admin/ssl)
 * [Konfigurationswerte, die nur in der config/local.config.php gesetzt werden können](help/admin/config) (EN)
+* [Musikdienste für gespielte Titel](help/admin/music-services)
 * [Performance verbessern](help/admin/improve-performance)
 * [Administration Werkzeuge](help/admin/tools) (EN)
 * [Die Logdatei lesen](help/admin/log-files)

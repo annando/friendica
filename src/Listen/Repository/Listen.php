@@ -67,17 +67,22 @@ class Listen
 	/**
 	 * Tracks a contact listened to, newest first
 	 *
+	 * The track data is the data as received, the found track and its links to the music services are added when the track had been found.
+	 *
 	 * @param int $authorId Public contact id (uid=0) of the listener
 	 * @param int $start    Number of listens to skip
 	 * @param int $limit    Maximum number of listens
-	 * @return array<int, array{artist: string, title: string, album: ?string, length: ?int, created: string}>
+	 * @return array<int, array{artist: string, title: string, album: ?string, length: ?int, created: string, track-id: ?int, track-url: ?string, album-image: bool, links: array<int, string>}>
+	 *               "links" are the links to the music services, indexed by the MusicService value
 	 * @throws \Exception
 	 */
 	public function getRecent(int $authorId, int $start, int $limit): array
 	{
 		$listens = $this->database->p(
-			"SELECT `listen-track`.`artist`, `listen-track`.`title`, `listen-track`.`album`, `listen-track`.`length`, `listen`.`created`
+			"SELECT `listen-track`.`artist`, `listen-track`.`title`, `listen-track`.`album`, `listen-track`.`length`, `listen`.`created`,
+					`track`.`id` AS `track-id`, `track`.`url` AS `track-url`, `track`.`album-image` IS NOT NULL AS `album-image`
 				FROM `listen` INNER JOIN `listen-track` ON `listen-track`.`id` = `listen`.`track-id`
+				LEFT JOIN `track` ON `track`.`id` = `listen-track`.`track-id`
 				WHERE `listen`.`author-id` = ? ORDER BY `listen`.`created` DESC LIMIT ?, ?",
 			$authorId,
 			$start,
@@ -87,16 +92,46 @@ class Listen
 		$tracks = [];
 		while ($listen = $this->database->fetch($listens)) {
 			$tracks[] = [
-				'artist'  => $listen['artist'],
-				'title'   => $listen['title'],
-				'album'   => $listen['album'],
-				'length'  => isset($listen['length']) ? (int) $listen['length'] : null,
-				'created' => $listen['created'],
+				'artist'      => $listen['artist'],
+				'title'       => $listen['title'],
+				'album'       => $listen['album'],
+				'length'      => isset($listen['length']) ? (int) $listen['length'] : null,
+				'created'     => $listen['created'],
+				'track-id'    => isset($listen['track-id']) ? (int) $listen['track-id'] : null,
+				'track-url'   => $listen['track-url'],
+				'album-image' => (bool) $listen['album-image'],
+				'links'       => [],
 			];
 		}
 		$this->database->close($listens);
 
+		$links = $this->getLinks(array_filter(array_column($tracks, 'track-id')));
+		foreach ($tracks as $key => $track) {
+			$tracks[$key]['links'] = $links[$track['track-id']] ?? [];
+		}
+
 		return $tracks;
+	}
+
+	/**
+	 * @param int[] $trackIds Ids of track table entries
+	 * @return array<int, array<int, string>> Links to the music services, indexed by the track id and the MusicService value
+	 * @throws \Exception
+	 */
+	private function getLinks(array $trackIds): array
+	{
+		if (empty($trackIds)) {
+			return [];
+		}
+
+		$links    = [];
+		$services = $this->database->select('track-service', ['track-id', 'service', 'url'], ['track-id' => array_values(array_unique($trackIds))]);
+		while ($service = $this->database->fetch($services)) {
+			$links[(int) $service['track-id']][(int) $service['service']] = $service['url'];
+		}
+		$this->database->close($services);
+
+		return $links;
 	}
 
 	/**
