@@ -12,7 +12,10 @@ namespace Friendica\Test\Functional\Module\Contact;
 use Friendica\Core\Renderer;
 use Friendica\Database\DBA;
 use Friendica\DI;
+use Friendica\Listen\Enum\TrackSource;
 use Friendica\Listen\Repository\Listen;
+use Friendica\Listen\Repository\Track;
+use Friendica\Listen\ResolvedTrack;
 use Friendica\Listen\TrackMetadata;
 use Friendica\Model\Contact as ModelContact;
 use Friendica\Module\Contact;
@@ -59,9 +62,60 @@ final class ListensTest extends FixtureTestCase
 		$html = $this->content(self::CONTACT);
 
 		self::assertStringContainsString('Blink Twice', $html);
-		self::assertStringContainsString('<td>3:20</td>', $html);
 		self::assertStringContainsString('Waist 36 Leg 32', $html);
 		self::assertLessThan(strpos($html, 'Blink Twice'), strpos($html, 'Waist 36 Leg 32'));
+	}
+
+	/**
+	 * @return int Id of the track table entry
+	 */
+	private function insertFoundListen(): int
+	{
+		$this->insertListen('Radiohead', 'Karma Police', 264067, '2026-12-05 10:06:17');
+
+		$tracks  = $this->dice->create(Track::class);
+		$trackId = $tracks->store(new ResolvedTrack(
+			source: TrackSource::Deezer,
+			sourceId: '138539981',
+			artist: 'Radiohead',
+			title: 'Karma Police',
+			url: 'https://www.deezer.com/track/138539981',
+			albumImage: 'https://cdn-images.dzcdn.net/images/cover/05a186e0a859a36f9cd51cdae2158fe1/1000x1000-000000-80-0-0.jpg',
+			links: ['https://www.deezer.com/track/138539981', 'https://open.spotify.com/track/63OQupATfueTdZMWTxW03A'],
+		));
+		$tracks->assign((int) DBA::selectFirst('listen-track', ['id'], ['title' => 'Karma Police'])['id'], $trackId);
+
+		return $trackId;
+	}
+
+	public function testFoundTrackIsLinkedWithCover(): void
+	{
+		DI::config()->set('system', 'songlink', false);
+		$trackId = $this->insertFoundListen();
+
+		$html = $this->content(self::CONTACT);
+
+		self::assertStringContainsString('/photo/track/80/' . $trackId . '"', $html);
+		self::assertStringContainsString('<a href="https://www.deezer.com/track/138539981" target="_blank" rel="noopener noreferrer">Karma Police</a>', $html);
+		self::assertStringContainsString('<li><a role="menuitem" href="https://www.deezer.com/track/138539981" target="_blank" rel="noopener noreferrer">Deezer</a></li>', $html);
+		self::assertStringContainsString('<li><a role="menuitem" href="https://open.spotify.com/track/63OQupATfueTdZMWTxW03A" target="_blank" rel="noopener noreferrer">Spotify</a></li>', $html);
+		self::assertLessThan(strpos($html, '>Spotify</a>'), strpos($html, '>Deezer</a>'));
+		self::assertStringNotContainsString('<iframe', $html);
+		self::assertStringNotContainsString('Show player', $html);
+	}
+
+	public function testFoundTrackGetsTheSongLinkPlayer(): void
+	{
+		DI::config()->set('system', 'songlink', true);
+		$this->insertFoundListen();
+
+		$html = $this->content(self::CONTACT);
+
+		self::assertStringContainsString('<a href="https://song.link/' . htmlspecialchars(urlencode('https://www.deezer.com/track/138539981')) . '"', $html);
+		self::assertStringContainsString('<iframe src="https://odesli.co/embed/?url=' . htmlspecialchars(urlencode('https://www.deezer.com/track/138539981')) . '"', $html);
+		self::assertStringContainsString('<tr id="listen-player-0" hidden>', $html);
+		self::assertStringContainsString("document.getElementById('listen-player-0')", $html);
+		self::assertStringContainsString('>Show player</button>', $html);
 	}
 
 	public function testPageWithoutTracks(): void

@@ -95,6 +95,9 @@
 | [system-channel-post](help/spec/database/db-system-channel-post) | Posts in a system channel |
 | [tag](help/spec/database/db-tag) | tags and mentions |
 | [tag-relation](help/spec/database/db-tag-relation) | Relations between federated categories |
+| [track](help/spec/database/db-track) | Tracks with the data of the music service they had been found at |
+| [track-genre](help/spec/database/db-track-genre) | Genres of a track |
+| [track-service](help/spec/database/db-track-service) | Links to a track at music services |
 | [user](help/spec/database/db-user) | The local users |
 | [user-contact](help/spec/database/db-user-contact) | User specific public contact data |
 | [user-gserver](help/spec/database/db-user-gserver) | User settings about remote servers |

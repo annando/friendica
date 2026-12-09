@@ -1,0 +1,28 @@
+{
+	"isrc": "GBAYE9701368",
+	"recordings": [
+		{
+			"id": "9e2ad5bc-c6f9-40d2-a36f-3122ee2072a3",
+			"disambiguation": "",
+			"length": 262426,
+			"title": "Karma Police",
+			"video": false,
+			"artist-credit": [
+				{
+					"joinphrase": "",
+					"name": "Radiohead",
+					"artist": {
+						"type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+						"id": "a74b1b7f-71a5-4011-9441-d0b5e4122711",
+						"country": "GB",
+						"name": "Radiohead",
+						"sort-name": "Radiohead",
+						"type": "Group",
+						"disambiguation": ""
+					}
+				}
+			],
+			"first-release-date": "1997-05-21"
+		}
+	]
+}

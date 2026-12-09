@@ -1,0 +1,49 @@
+{
+	"kind": "youtube#searchListResponse",
+	"regionCode": "DE",
+	"pageInfo": {
+		"totalResults": 1000000,
+		"resultsPerPage": 3
+	},
+	"items": [
+		{
+			"kind": "youtube#searchResult",
+			"id": {
+				"kind": "youtube#video",
+				"videoId": "1uYWYWPc9HU"
+			},
+			"snippet": {
+				"channelId": "UCq19-LqvG35A-30oyAiPiqA",
+				"title": "Radiohead - Karma Police",
+				"channelTitle": "Radiohead",
+				"liveBroadcastContent": "none"
+			}
+		},
+		{
+			"kind": "youtube#searchResult",
+			"id": {
+				"kind": "youtube#video",
+				"videoId": "topicKarma1"
+			},
+			"snippet": {
+				"channelId": "UCtopicRadiohead0000000",
+				"title": "Karma Police",
+				"channelTitle": "Radiohead - Topic",
+				"liveBroadcastContent": "none"
+			}
+		},
+		{
+			"kind": "youtube#searchResult",
+			"id": {
+				"kind": "youtube#video",
+				"videoId": "topicLucky1"
+			},
+			"snippet": {
+				"channelId": "UCtopicRadiohead0000000",
+				"title": "Let Down &amp; Lucky",
+				"channelTitle": "Radiohead - Topic",
+				"liveBroadcastContent": "none"
+			}
+		}
+	]
+}

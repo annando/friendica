@@ -124,8 +124,8 @@ final class ListenTest extends FixtureTestCase
 		$this->listens->insert($this->createUriId(), $this->createPublicContact(), new TrackMetadata('Other', 'Listener'), '2026-12-05 11:00:00');
 
 		self::assertSame([
-			['artist' => 'Jamie T', 'title' => 'Waist 36 Leg 32', 'album' => null, 'length' => null, 'created' => '2026-12-05 10:57:56'],
-			['artist' => 'SOAK', 'title' => 'subaru', 'album' => 'decembers', 'length' => 211301, 'created' => '2026-12-05 10:54:15'],
+			['artist' => 'Jamie T', 'title' => 'Waist 36 Leg 32', 'album' => null, 'length' => null, 'created' => '2026-12-05 10:57:56', 'track-id' => null, 'track-url' => null, 'album-image' => false, 'links' => []],
+			['artist' => 'SOAK', 'title' => 'subaru', 'album' => 'decembers', 'length' => 211301, 'created' => '2026-12-05 10:54:15', 'track-id' => null, 'track-url' => null, 'album-image' => false, 'links' => []],
 		], $this->listens->getRecent($listener, 0, 2));
 
 		self::assertSame(['Blink Twice'], array_column($this->listens->getRecent($listener, 2, 2), 'title'));
