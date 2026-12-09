@@ -37,6 +37,7 @@
 * [Installing an ejabberd server (XMPP chat) with synchronized credentials](help/admin/install-ejabberd)
 * [Using SSL with Friendica](help/admin/ssl)
 * [Config values that can only be set in config/local.config.php](help/admin/config)
+* [Music services for played tracks](help/admin/music-services)
 * [Improving performance](help/admin/improve-performance)
 * [Migrating to a new server](help/admin/migrate)
 * [Administration tools](help/admin/tools)

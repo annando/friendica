@@ -1,0 +1,68 @@
+{
+	"data": [
+		{
+			"id": "QxamW",
+			"title": "deadmau5 - Unlucky (Work in progress)",
+			"duration": 362,
+			"genre": "Electronic",
+			"release_date": "2021-04-02T15:05:00Z",
+			"isrc": null,
+			"permalink": "/deadmau5/deadmau5-unlucky-work-in-progress-333797",
+			"artwork": {
+				"150x150": "https://val019.open-audio-validator.com/content/QmToWRZ8pjyUuBnausoEiyGoQK5VNVDtSNAzsLjNKE33CX/150x150.jpg",
+				"480x480": "https://val019.open-audio-validator.com/content/QmToWRZ8pjyUuBnausoEiyGoQK5VNVDtSNAzsLjNKE33CX/480x480.jpg",
+				"1000x1000": "https://val019.open-audio-validator.com/content/QmToWRZ8pjyUuBnausoEiyGoQK5VNVDtSNAzsLjNKE33CX/1000x1000.jpg",
+				"mirrors": [
+					"https://v.monophonic.digital",
+					"https://audius-creator-16.theblueprint.xyz",
+					"https://audius-content-8.figment.io"
+				]
+			},
+			"user": {
+				"id": "LKdlD",
+				"name": "deadmau5",
+				"handle": "deadmau5",
+				"is_verified": true
+			},
+			"is_streamable": true,
+			"is_delete": false,
+			"is_unlisted": false,
+			"access": {
+				"stream": true,
+				"download": true
+			}
+		},
+		{
+			"id": "Z43QJ",
+			"title": "Deadmau5 - Unlucky (The One Work In Progress Remix)",
+			"duration": 206,
+			"genre": "Progressive House",
+			"release_date": "2021-05-29T19:19:05Z",
+			"isrc": null,
+			"permalink": "/theo1ne/deadmau5-unlucky-the-one-work-in-progress-remix-421712",
+			"artwork": {
+				"150x150": "https://val019.open-audio-validator.com/content/QmToWRZ8pjyUuBnausoEiyGoQK5VNVDtSNAzsLjNKE33CX/150x150.jpg",
+				"480x480": "https://val019.open-audio-validator.com/content/QmToWRZ8pjyUuBnausoEiyGoQK5VNVDtSNAzsLjNKE33CX/480x480.jpg",
+				"1000x1000": "https://val019.open-audio-validator.com/content/QmToWRZ8pjyUuBnausoEiyGoQK5VNVDtSNAzsLjNKE33CX/1000x1000.jpg",
+				"mirrors": [
+					"https://audius-creator-16.theblueprint.xyz",
+					"https://audius-content-8.figment.io",
+					"https://v.monophonic.digital"
+				]
+			},
+			"user": {
+				"id": "7lYXy",
+				"name": "TheOne",
+				"handle": "theo1ne",
+				"is_verified": false
+			},
+			"is_streamable": true,
+			"is_delete": false,
+			"is_unlisted": false,
+			"access": {
+				"stream": true,
+				"download": true
+			}
+		}
+	]
+}
