@@ -564,7 +564,13 @@ class Worker
 		// Set the workerLogger as new default logger
 		if ($method_call) {
 			try {
-				call_user_func_array(sprintf('Friendica\Worker\%s::execute', $funcname), $argv);
+				$class = sprintf('Friendica\Worker\%s', $funcname);
+				// Workers with a non-static "execute" method get their dependencies through the constructor
+				if ((new \ReflectionMethod($class, 'execute'))->isStatic()) {
+					call_user_func_array([$class, 'execute'], $argv);
+				} else {
+					call_user_func_array([DI::getDice()->create($class), 'execute'], $argv);
+				}
 			} catch (\Throwable $e) {
 				DI::logger()->error('Uncaught exception in worker method execution', ['class' => $e::class, 'message' => $e->getMessage(), 'code' => $e->getCode(), 'file' => $e->getFile() . ':' . $e->getLine(), 'trace' => $e->getTraceAsString(), 'previous' => $e->getPrevious()]);
 				Worker::defer();
