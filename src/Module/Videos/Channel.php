@@ -21,7 +21,6 @@ use Friendica\Core\Protocol;
 use Friendica\Core\Renderer;
 use Friendica\Core\Session\Capability\IHandleUserSessions;
 use Friendica\Model\Contact;
-use Friendica\Model\GServer;
 use Friendica\Module\Response;
 use Friendica\Navigation\SystemMessages;
 use Friendica\Network\HTTPException\ForbiddenException;
@@ -172,10 +171,7 @@ class Channel extends BaseModule
 		}
 
 		$contact = Contact::getAccountById($pcid);
-		if (
-			empty($contact) || $contact['deleted'] || ((int) $contact['contact-type'] !== Contact::TYPE_COMMUNITY)
-			|| !in_array($contact['platform'] ?? '', GServer::VIDEO_PLATFORMS, true)
-		) {
+		if (empty($contact) || $contact['deleted'] || !$this->videoManager->isChannel($contact)) {
 			throw new NotFoundException($this->t('Contact not found.'));
 		}
 

@@ -17,6 +17,7 @@ use Friendica\DI;
 use Friendica\Event\ProbeDetectEvent;
 use Friendica\Model\Contact;
 use Friendica\Model\GServer;
+use Friendica\Model\Item;
 use Friendica\Model\Profile;
 use Friendica\Model\User;
 use Friendica\Network\HTTPClient\Client\HttpClientAccept;
@@ -281,7 +282,10 @@ class Probe
 
 		// Accounts on video platforms publish videos. The media type of feeds is detected from their content.
 		if (!isset($data['media-type']) && !empty($data['gsid']) && ($data['network'] === Protocol::ACTIVITYPUB)) {
-			$data['media-type'] = GServer::getMediaType($data['gsid']);
+			$gserver = DBA::selectFirst('gserver', ['platform'], ['id' => $data['gsid']]);
+			if (in_array($gserver['platform'] ?? '', GServer::VIDEO_PLATFORMS, true)) {
+				$data['media-type'] = Item::PT_VIDEO;
+			}
 		}
 
 		// Ensure that local connections always are DFRN

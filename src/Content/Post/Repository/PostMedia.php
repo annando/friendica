@@ -671,6 +671,25 @@ class PostMedia extends BaseRepository
 	}
 
 	/**
+	 * Build the iframe for the external player or the embed code of the given media.
+	 *
+	 * @param PostMediaEntity $postMedia Media entity providing the player URL or the embed code
+	 * @return string HTML markup for the iframe or an empty string when the media can't be embedded
+	 */
+	public function getEmbedPlayer(PostMediaEntity $postMedia): string
+	{
+		if ($postMedia->hasPlayerUrl() && $postMedia->hasPlayerHeight()) {
+			return $this->getPlayerIframe($postMedia);
+		}
+
+		if ($postMedia->hasEmbedHtml() && !$postMedia->isPhoto()) {
+			return $this->getEmbedIframe($postMedia);
+		}
+
+		return '';
+	}
+
+	/**
 	 * Build an iframe-based player markup for the given media.
 	 *
 	 * @param PostMediaEntity $postMedia Media entity providing player URL and dimensions

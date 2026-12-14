@@ -418,7 +418,9 @@ class Feed
 		$creation_dates = [];
 		$items          = [];
 
-		$feedLink = self::getFeedLink($xpath, $atomns, $basepath);
+		// Some feeds (e.g. podcasts) use the link of the whole feed in every entry. This isn't a link to the entry.
+		$feedLink = XML::getFirstNodeValue($xpath, '/rss/channel/link/text()') ?: XML::getFirstNodeValue($xpath, '/' . $atomns . ':feed/' . $atomns . ":link[@rel='alternate']/@href");
+		$feedLink = Network::addBasePath(trim($feedLink), $basepath);
 
 		// Importing older entries first
 		for ($i = $total_items; $i >= 0; --$i) {
@@ -507,7 +509,7 @@ class Feed
 				$item['uri'] = 'feed::' . $host . ':' . $item['uri'];
 			}
 
-			if (self::isFeedLink($item['plink'], $feedLink)) {
+			if (!empty($item['plink']) && !empty($feedLink) && Strings::compareLink($item['plink'], $feedLink)) {
 				DI::logger()->debug('Entry link is the feed link, no plink is set', ['uri' => $item['uri'], 'link' => $item['plink']]);
 				$item['plink'] = '';
 			}
@@ -592,10 +594,57 @@ class Feed
 			// <category>Ausland</category>
 			// <media:thumbnail width="152" height="76" url="http://www.taz.de/picture/667875/192/14388767.jpg"/>
 
-			[$attachments, $episode, $episodeType] = self::getEnclosures($xpath, $entry, $atomns, $podcast, $item);
+			$attachments = [];
+			$episode     = false;
+			$episodeType = Item::PT_AUDIO;
+
+			$enclosures = $xpath->query("enclosure|$atomns:link[@rel='enclosure']", $entry);
+			if (!empty($enclosures)) {
+				foreach ($enclosures as $enclosure) {
+					$href   = '';
+					$length = null;
+					$type   = null;
+
+					foreach ($enclosure->attributes as $attribute) {
+						if (in_array($attribute->name, ['url', 'href'])) {
+							$href = $attribute->textContent;
+						} elseif ($attribute->name == 'length') {
+							$length = (int) $attribute->textContent;
+						} elseif ($attribute->name == 'type') {
+							$type = $attribute->textContent;
+						}
+					}
+
+					if (!empty($href)) {
+						$attachment = ['uri-id' => -1, 'type' => PostMedia::TYPE_UNKNOWN, 'url' => $href, 'mimetype' => $type, 'size' => $length];
+
+						// In a podcast, an item with an audio, video or HLS enclosure is an episode
+						$mediaType = !empty($podcast) && !$episode && !empty($type) ? Post\Media::getType($type) : PostMedia::TYPE_UNKNOWN;
+						if (in_array($mediaType, [PostMedia::TYPE_AUDIO, PostMedia::TYPE_VIDEO, PostMedia::TYPE_HLS])) {
+							// A video in an alternate enclosure has got precedence over the audio file, HLS is preferred over video files
+							if ($mediaType !== PostMedia::TYPE_HLS) {
+								$attachment = array_merge($attachment, self::getAlternateVideo($xpath, $entry, $mediaType === PostMedia::TYPE_VIDEO));
+							}
+							$episode     = true;
+							$episodeType = str_starts_with((string) $attachment['mimetype'], 'audio/') ? Item::PT_AUDIO : Item::PT_VIDEO;
+							$attachment  = array_merge($attachment, self::getEpisodeMedia($xpath, $entry, $podcast, $item));
+							DI::logger()->debug('Podcast episode detected', ['uri' => $item['uri'], 'enclosure' => $href, 'media' => $attachment['url'], 'mimetype' => $attachment['mimetype'], 'preview' => $attachment['preview'] ?? '']);
+						}
+
+						$attachment = Post\Media::fetchAdditionalData($attachment);
+
+						// By now we separate the visible media types (audio, video, image) from the rest
+						// In the future we should try to avoid the DOCUMENT type and only use the real one - but not in the RC phase.
+						if (!in_array($attachment['type'], [PostMedia::TYPE_AUDIO, PostMedia::TYPE_IMAGE, PostMedia::TYPE_VIDEO, PostMedia::TYPE_HLS])) {
+							$attachment['type'] = PostMedia::TYPE_DOCUMENT;
+						}
+						$attachments[] = $attachment;
+					}
+				}
+			}
 
 			// YouTube videos are embedded with the player of the video page
-			$video = self::isYouTubeVideo($xpath, $entry, $youtube, $item['plink']);
+			$video = $youtube && !empty($item['plink']) && (XML::getFirstNodeValue($xpath, 'yt:videoId/text()', $entry) !== '');
 			if ($video) {
 				$attachments[] = self::getYouTubeMedia($xpath, $entry, $item);
 				DI::logger()->debug('YouTube video detected', ['uri' => $item['uri'], 'plink' => $item['plink']]);
@@ -608,10 +657,29 @@ class Feed
 			}
 
 			if ($episode) {
-				$taglist = self::addEpisodeKeywords($xpath, $entry, $taglist);
-				$body    = self::getEpisodeBody($xpath, $entry);
+				foreach (explode(',', XML::getFirstNodeValue($xpath, 'itunes:keywords/text()', $entry)) as $keyword) {
+					if (trim($keyword) !== '') {
+						$taglist[] = trim($keyword);
+					}
+				}
+				$taglist = array_unique($taglist);
+
+				// Podcast episodes always keep their title, the show notes are the body
+				$body = trim(XML::getFirstNodeValue($xpath, 'content:encoded', $entry));
+				if (empty($body)) {
+					$body = trim(XML::getFirstNodeValue($xpath, 'description', $entry));
+				}
+				if (empty($body)) {
+					$body = trim(XML::getFirstNodeValue($xpath, 'itunes:summary', $entry));
+				}
 				$summary = '';
-				$item    = self::setEpisodeProperties($xpath, $entry, $podcast, $item);
+
+				$explicit          = XML::getFirstNodeValue($xpath, 'itunes:explicit/text()', $entry);
+				$item['sensitive'] = ($explicit !== '') ? self::isExplicit($explicit) : $podcast['explicit'];
+
+				if (!empty($podcast['language'])) {
+					$item['transmitted-languages'] = [$podcast['language']];
+				}
 			} elseif ($video) {
 				// The description of a video is plain text
 				$body    = nl2br(htmlspecialchars(trim(XML::getFirstNodeValue($xpath, 'media:group/media:description', $entry))));
@@ -753,7 +821,7 @@ class Feed
 				}
 
 				// Add the link to the original feed entry if not present in feed
-				if (($item['plink'] != '') && !str_contains($item['body'], $item['plink']) && !in_array($item['plink'], array_column($attachments, 'url'))) {
+				if (($item['plink'] != '') && !strstr($item['body'], $item['plink']) && !in_array($item['plink'], array_column($attachments, 'url'))) {
 					$item['body'] .= '[hr][url]' . $item['plink'] . '[/url]';
 				}
 			}
@@ -1054,170 +1122,6 @@ class Feed
 		}
 
 		return ($seconds >= 1 && $seconds <= 4294967295) ? (int) $seconds : null;
-	}
-
-	/**
-	 * Some feeds (e.g. podcasts) use the link of the whole feed in every entry. This isn't a link to the entry.
-	 *
-	 * @param DOMXPath $xpath
-	 * @param string   $atomns   Namespace prefix of Atom
-	 * @param string   $basepath Base path of the feed
-	 * @return string Link of the whole feed
-	 */
-	private static function getFeedLink(DOMXPath $xpath, string $atomns, string $basepath): string
-	{
-		$feedLink = XML::getFirstNodeValue($xpath, '/rss/channel/link/text()') ?: XML::getFirstNodeValue($xpath, '/' . $atomns . ':feed/' . $atomns . ":link[@rel='alternate']/@href");
-		return Network::addBasePath(trim($feedLink), $basepath);
-	}
-
-	/**
-	 * Check if the link of an entry is the link of the whole feed
-	 *
-	 * @param string $plink    Link of the entry
-	 * @param string $feedLink Link of the whole feed
-	 * @return bool
-	 */
-	private static function isFeedLink(string $plink, string $feedLink): bool
-	{
-		return !empty($plink) && !empty($feedLink) && Strings::compareLink($plink, $feedLink);
-	}
-
-	/**
-	 * Check if an entry of a YouTube feed is a video
-	 *
-	 * @param DOMXPath $xpath
-	 * @param DOMNode  $entry   Entry of the feed
-	 * @param bool     $youtube "true" for YouTube feeds
-	 * @param string   $plink   Link of the entry
-	 * @return bool
-	 */
-	private static function isYouTubeVideo(DOMXPath $xpath, DOMNode $entry, bool $youtube, string $plink): bool
-	{
-		return $youtube && !empty($plink) && (XML::getFirstNodeValue($xpath, 'yt:videoId/text()', $entry) !== '');
-	}
-
-	/**
-	 * Fetch the enclosures of a feed entry. In a podcast, an item with an audio, video or HLS enclosure is an episode.
-	 *
-	 * @param DOMXPath $xpath
-	 * @param DOMNode  $entry   Entry of the feed
-	 * @param string   $atomns  Namespace prefix of Atom
-	 * @param array    $podcast Channel data of the podcast, empty when the feed isn't a podcast
-	 * @param array    $item    Post that is created from the entry
-	 * @return array Attachments, "true" when the entry is an episode and the post type of the episode
-	 */
-	private static function getEnclosures(DOMXPath $xpath, DOMNode $entry, string $atomns, array $podcast, array $item): array
-	{
-		$attachments = [];
-		$episode     = false;
-		$episodeType = Item::PT_AUDIO;
-
-		$enclosures = $xpath->query("enclosure|$atomns:link[@rel='enclosure']", $entry);
-		if (!empty($enclosures)) {
-			foreach ($enclosures as $enclosure) {
-				$href   = '';
-				$length = null;
-				$type   = null;
-
-				foreach ($enclosure->attributes as $attribute) {
-					if (in_array($attribute->name, ['url', 'href'])) {
-						$href = $attribute->textContent;
-					} elseif ($attribute->name == 'length') {
-						$length = (int) $attribute->textContent;
-					} elseif ($attribute->name == 'type') {
-						$type = $attribute->textContent;
-					}
-				}
-
-				if (!empty($href)) {
-					$attachment = ['uri-id' => -1, 'type' => PostMedia::TYPE_UNKNOWN, 'url' => $href, 'mimetype' => $type, 'size' => $length];
-
-					// In a podcast, an item with an audio, video or HLS enclosure is an episode
-					$mediaType = !empty($podcast) && !$episode && !empty($type) ? Post\Media::getType($type) : PostMedia::TYPE_UNKNOWN;
-					if (in_array($mediaType, [PostMedia::TYPE_AUDIO, PostMedia::TYPE_VIDEO, PostMedia::TYPE_HLS])) {
-						// A video in an alternate enclosure has got precedence over the audio file, HLS is preferred over video files
-						if ($mediaType !== PostMedia::TYPE_HLS) {
-							$attachment = array_merge($attachment, self::getAlternateVideo($xpath, $entry, $mediaType === PostMedia::TYPE_VIDEO));
-						}
-						$episode     = true;
-						$episodeType = str_starts_with((string) $attachment['mimetype'], 'audio/') ? Item::PT_AUDIO : Item::PT_VIDEO;
-						$attachment  = array_merge($attachment, self::getEpisodeMedia($xpath, $entry, $podcast, $item));
-						DI::logger()->debug('Podcast episode detected', ['uri' => $item['uri'], 'enclosure' => $href, 'media' => $attachment['url'], 'mimetype' => $attachment['mimetype'], 'preview' => $attachment['preview'] ?? '']);
-					}
-
-					$attachment = Post\Media::fetchAdditionalData($attachment);
-
-					// By now we separate the visible media types (audio, video, image) from the rest
-					// In the future we should try to avoid the DOCUMENT type and only use the real one - but not in the RC phase.
-					if (!in_array($attachment['type'], [PostMedia::TYPE_AUDIO, PostMedia::TYPE_IMAGE, PostMedia::TYPE_VIDEO, PostMedia::TYPE_HLS])) {
-						$attachment['type'] = PostMedia::TYPE_DOCUMENT;
-					}
-					$attachments[] = $attachment;
-				}
-			}
-		}
-
-		return [$attachments, $episode, $episodeType];
-	}
-
-	/**
-	 * Add the keywords of a podcast episode to the categories
-	 *
-	 * @param DOMXPath $xpath
-	 * @param DOMNode  $entry   Item of the episode
-	 * @param array    $taglist Categories of the episode
-	 * @return array Categories and keywords
-	 */
-	private static function addEpisodeKeywords(DOMXPath $xpath, DOMNode $entry, array $taglist): array
-	{
-		foreach (explode(',', XML::getFirstNodeValue($xpath, 'itunes:keywords/text()', $entry)) as $keyword) {
-			if (trim($keyword) !== '') {
-				$taglist[] = trim($keyword);
-			}
-		}
-
-		return array_unique($taglist);
-	}
-
-	/**
-	 * Podcast episodes always keep their title, the show notes are the body
-	 *
-	 * @param DOMXPath $xpath
-	 * @param DOMNode  $entry Item of the episode
-	 * @return string
-	 */
-	private static function getEpisodeBody(DOMXPath $xpath, DOMNode $entry): string
-	{
-		$body = trim(XML::getFirstNodeValue($xpath, 'content:encoded', $entry));
-		if (empty($body)) {
-			$body = trim(XML::getFirstNodeValue($xpath, 'description', $entry));
-		}
-		if (empty($body)) {
-			$body = trim(XML::getFirstNodeValue($xpath, 'itunes:summary', $entry));
-		}
-
-		return $body;
-	}
-
-	/**
-	 * Set the sensitivity and the language of a podcast episode
-	 *
-	 * @param DOMXPath $xpath
-	 * @param DOMNode  $entry   Item of the episode
-	 * @param array    $podcast Channel data of the podcast
-	 * @param array    $item    Post that is created from the episode
-	 * @return array Post
-	 */
-	private static function setEpisodeProperties(DOMXPath $xpath, DOMNode $entry, array $podcast, array $item): array
-	{
-		$explicit          = XML::getFirstNodeValue($xpath, 'itunes:explicit/text()', $entry);
-		$item['sensitive'] = ($explicit !== '') ? self::isExplicit($explicit) : $podcast['explicit'];
-
-		if (!empty($podcast['language'])) {
-			$item['transmitted-languages'] = [$podcast['language']];
-		}
-
-		return $item;
 	}
 
 	/**

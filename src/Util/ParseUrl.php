@@ -444,7 +444,11 @@ class ParseUrl
 			}
 		}
 
-		$siteinfo = self::removeGeneralDescription($siteinfo, $xpath);
+		// Pages without a description of their own (e.g. YouTube channels) declare an empty description in the Twitter card and in the microdata.
+		// The general description is then the one of the whole site.
+		if (($xpath->query("//meta[@name='twitter:description'][@content='']")->length > 0) && ($xpath->query("//meta[@itemprop='description'][@content='']")->length > 0)) {
+			unset($siteinfo['text']);
+		}
 
 		$list = $xpath->query('//meta[@property]');
 		foreach ($list as $node) {
@@ -490,6 +494,12 @@ class ParseUrl
 					case 'og:video:secure_url':
 						$siteinfo['player']['embed'] = trim($meta_tag['content']);
 						break;
+					case 'og:video:duration':
+					case 'video:duration':
+						if (ctype_digit($meta_tag['content']) && ((int) $meta_tag['content'] > 0)) {
+							$siteinfo['duration'] = (int) $meta_tag['content'];
+						}
+						break;
 					case 'twitter:description':
 						$siteinfo['text'] = trim($meta_tag['content']);
 						break;
@@ -512,7 +522,13 @@ class ParseUrl
 			}
 		}
 
-		$siteinfo = self::setDuration($siteinfo, $xpath);
+		// The microdata of video pages (e.g. YouTube) contains the duration in the ISO 8601 format
+		if (!isset($siteinfo['duration'])) {
+			$duration = DateTimeFormat::parseDuration(trim((string) $xpath->evaluate("string(//meta[@itemprop='duration']/@content)")));
+			if ($duration !== null) {
+				$siteinfo['duration'] = $duration;
+			}
+		}
 
 		$siteinfo = self::checkATProtocol($siteinfo, $xpath);
 
@@ -585,49 +601,6 @@ class ParseUrl
 		)->getSiteInfoArray();
 
 		ksort($siteinfo);
-
-		return $siteinfo;
-	}
-
-	/**
-	 * Pages without a description of their own (e.g. YouTube channels) declare an empty description in the Twitter card and in the microdata.
-	 * The general description is then the one of the whole site.
-	 *
-	 * @param array    $siteinfo
-	 * @param DOMXPath $xpath
-	 * @return array
-	 */
-	private static function removeGeneralDescription(array $siteinfo, DOMXPath $xpath): array
-	{
-		if (($xpath->query("//meta[@name='twitter:description'][@content='']")->length > 0) && ($xpath->query("//meta[@itemprop='description'][@content='']")->length > 0)) {
-			unset($siteinfo['text']);
-		}
-
-		return $siteinfo;
-	}
-
-	/**
-	 * Set the duration of a video page in seconds. Open Graph is preferred,
-	 * the microdata of video pages (e.g. YouTube) contains the duration in the ISO 8601 format.
-	 *
-	 * @param array    $siteinfo
-	 * @param DOMXPath $xpath
-	 * @return array
-	 */
-	private static function setDuration(array $siteinfo, DOMXPath $xpath): array
-	{
-		$duration = null;
-		foreach ($xpath->query("//meta[@property='og:video:duration' or @property='video:duration']/@content") as $node) {
-			$content = trim($node->nodeValue);
-			if (ctype_digit($content) && ((int) $content > 0)) {
-				$duration = (int) $content;
-			}
-		}
-
-		$duration ??= DateTimeFormat::parseDuration(trim((string) $xpath->evaluate("string(//meta[@itemprop='duration']/@content)")));
-		if ($duration !== null) {
-			$siteinfo['duration'] = $duration;
-		}
 
 		return $siteinfo;
 	}

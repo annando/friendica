@@ -190,18 +190,103 @@ class OwnerThreads
 	}
 
 	/**
-	 * Fetches the threads of an owner, ordered by their latest comment
+	 * Fetches the threads of one or more owners, ordered by their latest comment
 	 *
-	 * @param int $uid   User id
-	 * @param int $pcid  Public contact id of the owner
-	 * @param int $start Offset
-	 * @param int $limit Number of threads
+	 * @param int   $uid   User id
+	 * @param int[] $pcids Public contact ids of the owners
+	 * @param int   $start Offset
+	 * @param int   $limit Number of threads
 	 *
 	 * @return int[] Uri-ids of the threads
 	 * @throws \Exception
 	 */
-	public function getThreadIdsByComment(int $uid, int $pcid, int $start, int $limit): array
+	public function getThreadIdsByComment(int $uid, array $pcids, int $start, int $limit): array
 	{
+		return $this->getThreadIds($uid, $pcids, $start, $limit, 'commented');
+	}
+
+	/**
+	 * Fetches the threads of one or more owners, ordered by their creation date
+	 *
+	 * @param int   $uid   User id
+	 * @param int[] $pcids Public contact ids of the owners
+	 * @param int   $start Offset
+	 * @param int   $limit Number of threads
+	 *
+	 * @return int[] Uri-ids of the threads
+	 * @throws \Exception
+	 */
+	public function getThreadIdsByCreation(int $uid, array $pcids, int $start, int $limit): array
+	{
+		return $this->getThreadIds($uid, $pcids, $start, $limit, 'created');
+	}
+
+	/**
+	 * Fetches the unseen threads of one or more owners, ordered by their creation date
+	 *
+	 * The threads are fetched in growing batches until the wanted number is reached or there are no more unseen threads.
+	 *
+	 * @param int   $uid   User id
+	 * @param int[] $pcids Public contact ids of the owners
+	 * @param int   $limit Number of threads
+	 *
+	 * @return int[] Uri-ids of the threads, the newest first
+	 * @throws \Exception
+	 */
+	public function getUnseenThreadIdsByCreation(int $uid, array $pcids, int $limit): array
+	{
+		if (empty($pcids)) {
+			return [];
+		}
+
+		$pcids   = array_values($pcids);
+		$owners  = implode(', ', array_fill(0, count($pcids), '?'));
+		$size    = $limit + 5;
+		$offset  = 0;
+		$visible = [];
+
+		// The join order is forced: The optimizer otherwise starts with all threads of the owners instead of the few unseen posts.
+		do {
+			$candidates = $this->database->toArray($this->database->p(
+				"SELECT `post-thread-user`.`uri-id`, `post-thread-user`.`uid`, `post-thread-user`.`post-user-id`, `post-thread-user`.`author-id` FROM `post-user`
+					STRAIGHT_JOIN `post-thread-user` ON `post-thread-user`.`uri-id` = `post-user`.`uri-id` AND `post-thread-user`.`uid` = `post-user`.`uid`
+					WHERE `post-user`.`uid` = ? AND `post-user`.`unseen` AND `post-user`.`gravity` = ? AND NOT `post-user`.`hidden` AND NOT `post-user`.`deleted`
+					AND `post-thread-user`.`owner-id` IN (" . $owners . ") AND NOT `post-thread-user`.`deleted`
+					ORDER BY `post-thread-user`.`created` DESC, `post-thread-user`.`uri-id` DESC LIMIT ? OFFSET ?",
+				...array_merge([$uid, Item::GRAVITY_PARENT], $pcids, [$size, $offset]),
+			));
+
+			$complete = count($candidates) < $size;
+			$visible  = array_merge($visible, $this->filterVisibleThreads($uid, $candidates));
+
+			$offset += $size;
+
+			$size *= 2;
+		} while (!$complete && count($visible) < $limit);
+
+		return array_slice($visible, 0, $limit);
+	}
+
+	/**
+	 * Fetches the visible threads of one or more owners in the given order
+	 *
+	 * @param int    $uid   User id
+	 * @param int[]  $pcids Public contact ids of the owners
+	 * @param int    $start Offset
+	 * @param int    $limit Number of threads
+	 * @param string $order Date field the threads are ordered by, either "commented" or "created"
+	 *
+	 * @return int[] Uri-ids of the threads
+	 * @throws \Exception
+	 */
+	private function getThreadIds(int $uid, array $pcids, int $start, int $limit, string $order): array
+	{
+		if (empty($pcids)) {
+			return [];
+		}
+
+		$pcids   = array_values($pcids);
+		$owners  = implode(', ', array_fill(0, count($pcids), '?'));
 		$wanted  = $start + $limit;
 		$size    = $wanted + 5;
 		$offset  = 0;
@@ -209,19 +294,13 @@ class OwnerThreads
 
 		do {
 			$candidates = $this->database->toArray($this->database->p(
-				"(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = 0 AND `owner-id` = ? AND NOT `deleted`
-					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
+				"(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `" . $order . "` FROM `post-thread-user` WHERE `uid` = 0 AND `owner-id` IN (" . $owners . ") AND NOT `deleted`
+					ORDER BY `" . $order . "` DESC, `uri-id` DESC LIMIT ?)
 				UNION ALL
-				(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `commented` FROM `post-thread-user` WHERE `uid` = ? AND `owner-id` = ? AND NOT `deleted`
-					ORDER BY `commented` DESC, `uri-id` DESC LIMIT ?)
-				ORDER BY `commented` DESC, `uri-id` DESC LIMIT ? OFFSET ?",
-				$pcid,
-				$offset + $size,
-				$uid,
-				$pcid,
-				$offset + $size,
-				$size,
-				$offset,
+				(SELECT `uri-id`, `uid`, `post-user-id`, `author-id`, `" . $order . "` FROM `post-thread-user` WHERE `uid` = ? AND `owner-id` IN (" . $owners . ") AND NOT `deleted`
+					ORDER BY `" . $order . "` DESC, `uri-id` DESC LIMIT ?)
+				ORDER BY `" . $order . "` DESC, `uri-id` DESC LIMIT ? OFFSET ?",
+				...array_merge($pcids, [$offset + $size, $uid], $pcids, [$offset + $size, $size, $offset]),
 			));
 
 			$complete = count($candidates) < $size;

@@ -37,7 +37,7 @@
 		{{if $videos}}
 			{{include file="videos/grid.tpl" videos=$videos show_channel=true}}
 		{{else}}
-			<p>{{$no_videos}}</p>
+			<p>{{$no_unseen}}</p>
 		{{/if}}
 
 		<h2>{{$channels_title}}</h2>

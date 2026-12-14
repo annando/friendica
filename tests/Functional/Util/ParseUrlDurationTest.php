@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Friendica\Test\Functional\Util;
 
-use Friendica\DI;
 use Friendica\Test\DiceHttpMockHandlerTrait;
 use Friendica\Test\MockedTestCase;
 use Friendica\Util\ParseUrl;
@@ -29,9 +28,6 @@ class ParseUrlDurationTest extends MockedTestCase
 		parent::setUp();
 
 		$this->setupHttpMockHandler();
-
-		// The remote server is an IP literal from TEST-NET-2, it needs no DNS entry
-		DI::config()->set('system', 'block_private_addresses', false);
 	}
 
 	protected function tearDown(): void
@@ -77,7 +73,7 @@ class ParseUrlDurationTest extends MockedTestCase
 		$html = '<!DOCTYPE html><html><head><title>Video</title><meta property="og:title" content="Video">' . $meta . '</head><body><p>Video page</p></body></html>';
 		$this->httpRequestHandler->setHandler(new MockHandler([new Response(200, ['Content-Type' => 'text/html; charset=utf-8'], $html)]));
 
-		$siteinfo = ParseUrl::getSiteinfo('https://198.51.100.1/watch?v=1', 'text/html');
+		$siteinfo = ParseUrl::getSiteinfo('https://video.example/watch?v=1', 'text/html');
 
 		self::assertSame($expected, $siteinfo['duration'] ?? null);
 	}

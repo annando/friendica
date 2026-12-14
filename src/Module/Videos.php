@@ -102,7 +102,7 @@ class Videos extends BaseModule
 			$uriIds   = $this->videoManager->getVideoIds($uid, $pcids, $pager->getStart(), $pager->getItemsPerPage());
 			$paginate = $pager->renderFull(array_sum(array_column($stats, 'videos')));
 		} else {
-			$uriIds = $this->videoManager->getVideoIds($uid, $pcids, 0, self::LATEST);
+			$uriIds = $this->videoManager->getUnseenVideoIds($uid, $pcids, self::LATEST);
 		}
 
 		$videos = $this->videoManager->getVideos($uid, $uriIds, $backLink);
@@ -164,7 +164,7 @@ class Videos extends BaseModule
 			'$action'         => $backLink,
 			'$discover_link'  => $single && $single['gsid'] ? 'videos/discover/' . $single['gsid'] : 'videos/discover',
 			'$latest_title'   => $this->t('Newest videos'),
-			'$show_all'       => count($videos) >= self::LATEST ? $this->t('Show all') : '',
+			'$show_all'       => array_sum(array_column($stats, 'videos')) > 0 ? $this->t('Show all') : '',
 			'$channels_title' => $this->t('Channels'),
 			'$discover'       => $this->t('Discover channels'),
 			'$back'           => $this->t('Back'),
@@ -172,6 +172,7 @@ class Videos extends BaseModule
 			'$form_token'     => self::getFormSecurityToken('videos'),
 			'$no_channels'    => $this->t('You are not subscribed to any video channels.'),
 			'$no_videos'      => $search !== '' ? $this->t('No videos found.') : $this->t('There are no videos yet.'),
+			'$no_unseen'      => $this->t('There are no new videos.'),
 			'$no_latest'      => $this->t('No videos yet'),
 			'$filter'         => $this->t('Filter channels'),
 			'$videos_label'   => $this->t('Videos'),

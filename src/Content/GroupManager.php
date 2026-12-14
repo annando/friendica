@@ -442,7 +442,7 @@ class GroupManager
 	 */
 	public function getThreadIds(int $uid, int $pcid, int $start, int $limit): array
 	{
-		return $this->threads->getThreadIdsByComment($uid, $pcid, $start, $limit);
+		return $this->threads->getThreadIdsByComment($uid, [$pcid], $start, $limit);
 	}
 
 	/**

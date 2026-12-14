@@ -24,7 +24,7 @@ class PostUpdateMediaTypeTest extends FixtureTestCase
 		$this->loadFixture(__DIR__ . '/../../Fixtures/media-type/fixture.php', DI::dba());
 
 		DI::keyValue()->set('post_update_version', 1607);
-		DI::keyValue()->delete('post_update_version_1612_id');
+		DI::keyValue()->delete('post_update_version_1613_id');
 	}
 
 	private function getMediaType(int $id): int
@@ -34,18 +34,18 @@ class PostUpdateMediaTypeTest extends FixtureTestCase
 
 	public function testAccountsOnVideoPlatformsGetTheVideoMediaType(): void
 	{
-		$done = (new ReflectionMethod(PostUpdate::class, 'update1612'))->invoke(null);
+		$done = (new ReflectionMethod(PostUpdate::class, 'update1613'))->invoke(null);
 
 		self::assertTrue($done);
 		self::assertSame(Item::PT_VIDEO, $this->getMediaType(3915));
 		self::assertSame(Item::PT_ARTICLE, $this->getMediaType(3917));
 		self::assertSame(Item::PT_ARTICLE, $this->getMediaType(3911));
-		self::assertSame(1612, (int) DI::keyValue()->get('post_update_version'));
+		self::assertSame(1613, (int) DI::keyValue()->get('post_update_version'));
 	}
 
 	public function testFeedsKeepTheirMediaType(): void
 	{
-		(new ReflectionMethod(PostUpdate::class, 'update1612'))->invoke(null);
+		(new ReflectionMethod(PostUpdate::class, 'update1613'))->invoke(null);
 
 		self::assertSame(Item::PT_ARTICLE, $this->getMediaType(3901));
 		self::assertSame(Item::PT_AUDIO, $this->getMediaType(3903));

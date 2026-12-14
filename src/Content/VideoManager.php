@@ -21,9 +21,9 @@ use Friendica\Content\Video\Repository\Videos;
 use Friendica\Core\Cache\Capability\ICanCache;
 use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Core\L10n;
+use Friendica\Core\Protocol;
 use Friendica\Core\Worker;
 use Friendica\Model\Contact;
-use Friendica\Model\GServer;
 use Friendica\Model\Item;
 use Friendica\Model\Post;
 use Friendica\Model\Verb;
@@ -56,6 +56,7 @@ class VideoManager
 	 *
 	 * Following an account on PeerTube subscribes to all of its channels, so the channels of followed accounts are included.
 	 * For these channels "id" and "pid" are the public contact id.
+	 * Feeds that publish videos (e.g. video podcasts or YouTube channels) are included as well.
 	 *
 	 * @param int $uid User id
 	 *
@@ -68,12 +69,16 @@ class VideoManager
 			return $this->channels[$uid];
 		}
 
-		$channels = $this->contacts->selectForUser($uid, [Contact::TYPE_COMMUNITY], true, true, true, GServer::VIDEO_PLATFORMS);
-		$accounts = array_column($this->contacts->selectForUser($uid, [Contact::TYPE_PERSON], true, true, true, GServer::VIDEO_PLATFORMS), 'pid');
+		$channels = $this->contacts->selectForUser($uid, [Contact::TYPE_COMMUNITY], true, true, true, ContactByType::VIDEO_MEDIA_TYPES);
+		$accounts = array_column($this->contacts->selectForUser($uid, [Contact::TYPE_PERSON], true, true, true, ContactByType::VIDEO_MEDIA_TYPES), 'pid');
 
 		$ownerIds = array_diff($this->videos->getAccountChannels($uid, $accounts), array_column($channels, 'pid'));
 
-		$this->channels[$uid] = array_merge($channels, $this->contacts->selectPublicForUser($uid, $ownerIds, [Contact::TYPE_COMMUNITY], GServer::VIDEO_PLATFORMS));
+		$this->channels[$uid] = array_merge(
+			$channels,
+			$this->contacts->selectPublicForUser($uid, $ownerIds, [Contact::TYPE_COMMUNITY], ContactByType::VIDEO_MEDIA_TYPES),
+			$this->contacts->selectFeedsForUser($uid, true),
+		);
 
 		return $this->channels[$uid];
 	}
@@ -109,6 +114,22 @@ class VideoManager
 	public function isSubscribed(int $uid, int $pcid): bool
 	{
 		return in_array($pcid, array_column($this->getList($uid), 'pid'));
+	}
+
+	/**
+	 * Checks if the contact is a video channel or a feed that publishes videos
+	 *
+	 * @param array $contact Public contact with the fields network, media-type and contact-type
+	 *
+	 * @return bool
+	 */
+	public function isChannel(array $contact): bool
+	{
+		if (!in_array((int) $contact['media-type'], ContactByType::VIDEO_MEDIA_TYPES, true)) {
+			return false;
+		}
+
+		return ($contact['network'] === Protocol::FEED) || ((int) $contact['contact-type'] === Contact::TYPE_COMMUNITY);
 	}
 
 	/**
@@ -266,6 +287,25 @@ class VideoManager
 	}
 
 	/**
+	 * Fetches the newest unseen videos of the given channels
+	 *
+	 * @param int   $uid   User id
+	 * @param int[] $pcids Public contact ids of the channels
+	 * @param int   $limit Number of videos
+	 *
+	 * @return int[] Uri-ids of the videos
+	 * @throws \Exception
+	 */
+	public function getUnseenVideoIds(int $uid, array $pcids, int $limit): array
+	{
+		if (empty($pcids)) {
+			return [];
+		}
+
+		return $this->videos->getUnseenVideos($uid, $pcids, $limit);
+	}
+
+	/**
 	 * Prepares the given videos for the display
 	 *
 	 * @param int    $uid      User id
@@ -299,7 +339,7 @@ class VideoManager
 			$videos[] = [
 				'id'           => $uriId,
 				'display'      => $this->ownerLink->getPostLink($post['guid'], $backLink),
-				'thumb'        => isset($previews[$uriId]) ? Post\Media::getPreviewUrlForId($previews[$uriId], Proxy::SIZE_MEDIUM) : '',
+				'thumb'        => isset($previews[$uriId]) ? Post\Media::getPreviewUrlForId($previews[$uriId]['id'], $previews[$uriId]['url'], Proxy::SIZE_MEDIUM) : '',
 				'duration'     => isset($durations[$uriId]) ? $this->formatDuration($durations[$uriId]) : '',
 				'title'        => $post['title'] ?: Plaintext::shorten(BBCode::toPlaintext($post['body'], false), 100),
 				'channel'      => $post['owner-name'],
