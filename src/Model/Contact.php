@@ -3870,14 +3870,17 @@ class Contact
 	 */
 	public static function updateBirthdays()
 	{
+		// Birthday events are only displayed to users, so public contacts are skipped
 		$condition = [
-			'`bd` > ?
+			'`uid` != ?
+			AND `bd` > ?
 			AND (`contact`.`rel` = ? OR `contact`.`rel` = ?)
 			AND NOT `contact`.`pending`
 			AND NOT `contact`.`hidden`
 			AND NOT `contact`.`blocked`
 			AND NOT `contact`.`archive`
 			AND NOT `contact`.`deleted`',
+			0,
 			DBA::NULL_DATE,
 			self::SHARING,
 			self::FRIEND,
