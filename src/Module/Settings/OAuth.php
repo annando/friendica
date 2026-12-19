@@ -14,12 +14,13 @@ use Friendica\Core\Session\Capability\IHandleUserSessions;
 use Friendica\Database\Database;
 use Friendica\Module\BaseSettings;
 use Friendica\Module\Response;
+use Friendica\Security\SubsonicPassword;
 use Friendica\Util\Profiler;
 use Psr\Log\LoggerInterface;
 
 class OAuth extends BaseSettings
 {
-	public function __construct(private readonly Database $database, IHandleUserSessions $session, App\Page $page, L10n $l10n, App\BaseURL $baseUrl, App\Arguments $args, LoggerInterface $logger, Profiler $profiler, Response $response, array $server, array $parameters = [])
+	public function __construct(private readonly Database $database, private readonly SubsonicPassword $subsonicPassword, IHandleUserSessions $session, App\Page $page, L10n $l10n, App\BaseURL $baseUrl, App\Arguments $args, LoggerInterface $logger, Profiler $profiler, Response $response, array $server, array $parameters = [])
 	{
 		parent::__construct($session, $page, $l10n, $baseUrl, $args, $logger, $profiler, $response, $server, $parameters);
 	}
@@ -28,6 +29,17 @@ class OAuth extends BaseSettings
 	{
 		if (!$this->session->getLocalUserId()) {
 			return;
+		}
+
+		if (isset($request['subsonic'])) {
+			BaseSettings::checkFormSecurityTokenRedirectOnError('/settings/oauth', 'settings_oauth');
+
+			if ($request['subsonic'] === 'generate') {
+				$this->subsonicPassword->generate($this->session->getLocalUserId());
+			} elseif ($request['subsonic'] === 'delete') {
+				$this->subsonicPassword->delete($this->session->getLocalUserId());
+			}
+			$this->baseUrl->redirect('settings/oauth', true);
 		}
 
 		if (!isset($request['delete'])) {
@@ -59,6 +71,18 @@ class OAuth extends BaseSettings
 			'$delete'              => $this->t('Remove authorization'),
 			'$no_connected_apps'   => $this->t('You have no connected apps.'),
 			'$apps'                => $applications,
+			'$subsonic'            => [
+				'title'           => $this->t('Subsonic API'),
+				'desc'            => $this->t('Apps that support the Subsonic API can play the audio podcasts that you are subscribed to. They need a separate password, your account password isn\'t accepted there.'),
+				'disabled'        => $this->t('No password has been created yet, the access is disabled.'),
+				'server'          => [$this->t('Server'), (string) $this->baseUrl],
+				'username'        => [$this->t('Username'), $this->session->getLocalUserNickname()],
+				'password'        => [$this->t('Password'), $this->subsonicPassword->get($this->session->getLocalUserId())],
+				'generate'        => $this->t('Create password'),
+				'regenerate'      => $this->t('Create new password'),
+				'regenerate_hint' => $this->t('The current password stops working.'),
+				'delete'          => $this->t('Disable access'),
+			],
 		]);
 	}
 }

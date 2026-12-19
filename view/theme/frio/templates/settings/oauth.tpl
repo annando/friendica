@@ -39,4 +39,28 @@
 			</table>
 		</form>
 	{{/if}}
+
+	<h2>{{$subsonic.title}}</h2>
+	<p>{{$subsonic.desc}}</p>
+	<form action="settings/oauth" method="post" autocomplete="off">
+		<input type="hidden" name="form_security_token" value="{{$form_security_token}}">
+		{{if $subsonic.password.1}}
+			<table id="subsonic-block" class="table table-condensed">
+				<tbody>
+					<tr><th>{{$subsonic.server.0}}</th><td>{{$subsonic.server.1}}</td></tr>
+					<tr><th>{{$subsonic.username.0}}</th><td>{{$subsonic.username.1}}</td></tr>
+					<tr><th>{{$subsonic.password.0}}</th><td><code>{{$subsonic.password.1}}</code></td></tr>
+				</tbody>
+			</table>
+			<p>
+				<button type="submit" class="btn btn-primary" name="subsonic" value="generate" title="{{$subsonic.regenerate_hint}}">{{$subsonic.regenerate}}</button>
+				<button type="submit" class="btn btn-default" name="subsonic" value="delete">{{$subsonic.delete}}</button>
+			</p>
+		{{else}}
+			<p>{{$subsonic.disabled}}</p>
+			<p>
+				<button type="submit" class="btn btn-primary" name="subsonic" value="generate">{{$subsonic.generate}}</button>
+			</p>
+		{{/if}}
+	</form>
 </div>

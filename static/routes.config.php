@@ -719,6 +719,34 @@ return [
 		'/{type:users}/{guid}' => [Module\Diaspora\Receive::class, [        R::POST]],
 	],
 
+	// Subsonic API, only the podcasts are supported
+	'/rest' => [
+		'/createBookmark[.view]'            => [Module\Api\Subsonic\CreateBookmark::class,            [R::GET, R::POST]],
+		'/createPodcastChannel[.view]'      => [Module\Api\Subsonic\CreatePodcastChannel::class,      [R::GET, R::POST]],
+		'/deleteBookmark[.view]'            => [Module\Api\Subsonic\DeleteBookmark::class,            [R::GET, R::POST]],
+		'/deletePodcastChannel[.view]'      => [Module\Api\Subsonic\DeletePodcastChannel::class,      [R::GET, R::POST]],
+		'/deletePodcastEpisode[.view]'      => [Module\Api\Subsonic\DeletePodcastEpisode::class,      [R::GET, R::POST]],
+		'/download[.view]'                  => [Module\Api\Subsonic\Stream::class,                    [R::GET, R::POST]],
+		'/downloadPodcastEpisode[.view]'    => [Module\Api\Subsonic\DownloadPodcastEpisode::class,    [R::GET, R::POST]],
+		'/getBookmarks[.view]'              => [Module\Api\Subsonic\GetBookmarks::class,              [R::GET, R::POST]],
+		'/getCoverArt[.view]'               => [Module\Api\Subsonic\GetCoverArt::class,               [R::GET, R::POST]],
+		'/getLicense[.view]'                => [Module\Api\Subsonic\GetLicense::class,                [R::GET, R::POST]],
+		'/getNewestPodcasts[.view]'         => [Module\Api\Subsonic\GetNewestPodcasts::class,         [R::GET, R::POST]],
+		'/getOpenSubsonicExtensions[.view]' => [Module\Api\Subsonic\GetOpenSubsonicExtensions::class, [R::GET, R::POST]],
+		'/getPodcastEpisode[.view]'         => [Module\Api\Subsonic\GetPodcastEpisode::class,         [R::GET, R::POST]],
+		'/getPodcasts[.view]'               => [Module\Api\Subsonic\GetPodcasts::class,               [R::GET, R::POST]],
+		'/getUser[.view]'                   => [Module\Api\Subsonic\GetUser::class,                   [R::GET, R::POST]],
+		'/ping[.view]'                      => [Module\Api\Subsonic\Ping::class,                      [R::GET, R::POST]],
+		'/refreshPodcasts[.view]'           => [Module\Api\Subsonic\RefreshPodcasts::class,           [R::GET, R::POST]],
+		'/savePlayQueue[.view]'             => [Module\Api\Subsonic\SavePlayQueue::class,             [R::GET, R::POST]],
+		'/scrobble[.view]'                  => [Module\Api\Subsonic\Scrobble::class,                  [R::GET, R::POST]],
+		'/stream[.view]'                    => [Module\Api\Subsonic\Stream::class,                    [R::GET, R::POST]],
+
+		// Endpoints of the music library, that are called by the clients on startup
+		'/{method:' . implode('|', Module\Api\Subsonic\EmptyLibrary::getMethods()) . '}[.view]' => [Module\Api\Subsonic\EmptyLibrary::class, [R::GET, R::POST]],
+		'/{method}'                                                                             => [Module\Api\Subsonic\Unsupported::class,  [R::GET, R::POST]],
+	],
+
 	'/remote_follow/{nickname}' => [Module\Profile\RemoteFollow::class,  [R::GET, R::POST]],
 
 	'/security' => [

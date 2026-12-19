@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Friendica\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 20:17+0000\n"
+"POT-Creation-Date: 2026-12-18 22:59+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -474,7 +474,7 @@ msgstr ""
 msgid "Back to viewing"
 msgstr ""
 
-#: src/App.php:451
+#: src/App.php:446
 msgid "Apologies but the website is unavailable at the moment."
 msgstr ""
 
@@ -2172,18 +2172,18 @@ msgstr ""
 msgid "Allows anonymous visitors to consult your calendar and your public events. Contact birthday events are private to you."
 msgstr ""
 
-#: src/Content/FeedManager.php:442
+#: src/Content/FeedManager.php:440
 msgid "Play"
 msgstr ""
 
-#: src/Content/FeedManager.php:506 src/Content/Item.php:432
+#: src/Content/FeedManager.php:504 src/Content/Item.php:432
 #: src/Model/Contact.php:1335 src/Model/Profile.php:447
 #: src/Module/BaseProfile.php:49 src/Module/Contact.php:509
 #: src/Module/Feeds.php:139
 msgid "Posts"
 msgstr ""
 
-#: src/Content/FeedManager.php:508 src/Content/VideoManager.php:437
+#: src/Content/FeedManager.php:506 src/Content/VideoManager.php:437
 #: src/Module/Feeds.php:140 src/Module/Videos.php:184
 #: src/Module/Videos/Channel.php:136
 msgid "New"
@@ -2775,7 +2775,7 @@ msgid "Always"
 msgstr ""
 
 #: src/Content/SpaBackButton.php:34 src/Module/Feeds.php:131
-#: src/Module/Feeds/Feed.php:91 src/Module/Group.php:202
+#: src/Module/Feeds/Feed.php:90 src/Module/Group.php:202
 #: src/Module/Groups.php:137 src/Module/Groups/Discover.php:105
 #: src/Module/Item/Display.php:198 src/Module/Videos.php:175
 #: src/Module/Videos/Channel.php:115 src/Module/Videos/Discover.php:109
@@ -4785,7 +4785,7 @@ msgid "Job Parameters"
 msgstr ""
 
 #: src/Module/Admin/Queue.php:70 src/Module/Moderation/Reports.php:247
-#: src/Module/Settings/OAuth.php:58
+#: src/Module/Settings/OAuth.php:70
 msgid "Created"
 msgstr ""
 
@@ -6271,6 +6271,53 @@ msgstr ""
 msgid "Posts from %s can't be unshared"
 msgstr ""
 
+#: src/Module/Api/Subsonic/BaseSubsonic.php:130
+#, php-format
+msgid "Required parameter \"%s\" is missing."
+msgstr ""
+
+#: src/Module/Api/Subsonic/BaseSubsonic.php:158
+msgid "API keys are not supported, please use your username and the Subsonic password."
+msgstr ""
+
+#: src/Module/Api/Subsonic/BaseSubsonic.php:185
+msgid "Wrong username or password. The Subsonic password is created in the settings under \"Connected apps\"."
+msgstr ""
+
+#: src/Module/Api/Subsonic/CreateBookmark.php:51
+#: src/Module/Api/Subsonic/DeletePodcastEpisode.php:52
+#: src/Module/Api/Subsonic/DownloadPodcastEpisode.php:48
+#: src/Module/Api/Subsonic/GetPodcastEpisode.php:47
+#: src/Module/Api/Subsonic/Stream.php:52
+msgid "Episode not found."
+msgstr ""
+
+#: src/Module/Api/Subsonic/CreatePodcastChannel.php:48
+msgid "The podcast could not be added."
+msgstr ""
+
+#: src/Module/Api/Subsonic/DeletePodcastChannel.php:51
+#: src/Module/Api/Subsonic/GetPodcasts.php:48
+#: src/Module/Api/Subsonic/GetPodcasts.php:54
+msgid "Podcast not found."
+msgstr ""
+
+#: src/Module/Api/Subsonic/DeletePodcastChannel.php:58
+msgid "The podcast could not be removed."
+msgstr ""
+
+#: src/Module/Api/Subsonic/GetCoverArt.php:49
+msgid "Cover art not found."
+msgstr ""
+
+#: src/Module/Api/Subsonic/GetUser.php:25
+msgid "Only the own user can be requested."
+msgstr ""
+
+#: src/Module/Api/Subsonic/Unsupported.php:19
+msgid "This method is not supported."
+msgstr ""
+
 #: src/Module/Api/Twitter/ContactEndpoint.php:64
 msgid "Contact not found"
 msgstr ""
@@ -6772,7 +6819,7 @@ msgstr ""
 #: src/Module/Contact/Listens.php:74 src/Module/Contact/Media.php:45
 #: src/Module/Contact/Profile.php:155 src/Module/Contact/Profile.php:160
 #: src/Module/Contact/Profile.php:179 src/Module/Contact/Redir.php:68
-#: src/Module/Contact/Redir.php:122 src/Module/Feeds/Feed.php:113
+#: src/Module/Contact/Redir.php:122 src/Module/Feeds/Feed.php:112
 #: src/Module/FriendSuggest.php:61 src/Module/FriendSuggest.php:100
 #: src/Module/FriendSuggest.php:106 src/Module/Group.php:259
 #: src/Module/Group.php:264 src/Module/Videos/Channel.php:179
@@ -7050,7 +7097,7 @@ msgstr ""
 #: src/Module/Moderation/Users/Deleted.php:69
 #: src/Module/Moderation/Users/Index.php:89
 #: src/Module/Moderation/Users/Index.php:110
-#: src/Module/Moderation/Users/Pending.php:84 src/Module/Settings/OAuth.php:56
+#: src/Module/Moderation/Users/Pending.php:84 src/Module/Settings/OAuth.php:68
 msgid "Name"
 msgstr ""
 
@@ -7191,11 +7238,11 @@ msgstr ""
 msgid "Posts and Replies"
 msgstr ""
 
-#: src/Module/Contact/Follow.php:223
+#: src/Module/Contact/Follow.php:222
 msgid "The contact has been added."
 msgstr ""
 
-#: src/Module/Contact/Follow.php:230
+#: src/Module/Contact/Follow.php:229
 msgid "The contact could not be added."
 msgstr ""
 
@@ -7833,7 +7880,7 @@ msgstr ""
 msgid "Newest posts"
 msgstr ""
 
-#: src/Module/Feeds.php:132 src/Module/Feeds/Feed.php:93
+#: src/Module/Feeds.php:132 src/Module/Feeds/Feed.php:92
 #: src/Module/Videos.php:176 src/Module/Videos/Channel.php:128
 msgid "Mark all as seen"
 msgstr ""
@@ -7842,7 +7889,7 @@ msgstr ""
 msgid "You are not subscribed to any feeds."
 msgstr ""
 
-#: src/Module/Feeds.php:135 src/Module/Feeds/Feed.php:95
+#: src/Module/Feeds.php:135 src/Module/Feeds/Feed.php:94
 msgid "There are no posts yet."
 msgstr ""
 
@@ -10710,7 +10757,7 @@ msgstr ""
 msgid "New here?"
 msgstr ""
 
-#: src/Module/Security/Login.php:166
+#: src/Module/Security/Login.php:166 src/Module/Settings/OAuth.php:80
 msgid "Password"
 msgstr ""
 
@@ -12217,20 +12264,56 @@ msgstr ""
 msgid "Additional Features"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:55
+#: src/Module/Settings/OAuth.php:67
 msgid "Connected Apps"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:57
+#: src/Module/Settings/OAuth.php:69
 msgid "Home Page"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:59
+#: src/Module/Settings/OAuth.php:71
 msgid "Remove authorization"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:60
+#: src/Module/Settings/OAuth.php:72
 msgid "You have no connected apps."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:75
+msgid "Subsonic API"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:76
+msgid "Apps that support the Subsonic API can play the audio podcasts that you are subscribed to. They need a separate password, your account password isn't accepted there."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:77
+msgid "No password has been created yet, the access is disabled."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:78
+msgid "Server"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:79
+msgid "Username"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:81
+msgid "Create password"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:82
+msgid "Create new password"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:83
+msgid "The current password stops working."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:84
+msgid "Disable access"
 msgstr ""
 
 #: src/Module/Settings/Profile/Index.php:105
