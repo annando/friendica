@@ -10,6 +10,7 @@ Friendica offers multiple API endpoints to interface with third-party applicatio
 - [Mastodon](help/spec/api/mastodon)
 - [Friendica-specific](help/spec/api/friendica)
 - [GNU Social](help/spec/api/gnu-social)
+- [Subsonic](help/spec/api/subsonic)
 
 ## Usage
 

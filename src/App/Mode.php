@@ -55,6 +55,7 @@ class Mode
 		'outbox',
 		'poco',
 		'receive',
+		'rest',
 		'rsd_xml',
 		'statistics_json',
 		'xrd',
