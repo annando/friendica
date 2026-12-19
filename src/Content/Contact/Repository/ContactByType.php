@@ -123,6 +123,38 @@ class ContactByType
 			$condition = DBA::mergeConditions($condition, ["NOT `media-type` IN (" . implode(', ', array_fill(0, count(self::VIDEO_MEDIA_TYPES), '?')) . ")", ...self::VIDEO_MEDIA_TYPES]);
 		}
 
+		return $this->selectFeeds($condition);
+	}
+
+	/**
+	 * Selects the audio podcasts that the user is subscribed to, in the format of selectFeedsForUser().
+	 *
+	 * @param int $uid User id
+	 *
+	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, uri-id: int, micro: string, thumb: string, updated: string, network: string, about: string, addr: string, gsid: int|null}>
+	 * @throws \Exception
+	 */
+	public function selectAudioFeedsForUser(int $uid): array
+	{
+		return $this->selectFeeds([
+			'network'    => Protocol::FEED,
+			'rel'        => [Contact::SHARING, Contact::FRIEND],
+			'uid'        => $uid,
+			'blocked'    => false,
+			'pending'    => false,
+			'archive'    => false,
+			'media-type' => Item::PT_AUDIO,
+		]);
+	}
+
+	/**
+	 * @param array $condition Condition for the account-user-view
+	 *
+	 * @return array
+	 * @throws \Exception
+	 */
+	private function selectFeeds(array $condition): array
+	{
 		$contacts = $this->database->selectToArray('account-user-view', self::FIELDS, $condition, ['order' => ['last-item' => true]]);
 		if (empty($contacts)) {
 			return [];

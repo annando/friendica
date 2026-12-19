@@ -475,7 +475,7 @@ msgstr ""
 msgid "Back to viewing"
 msgstr ""
 
-#: src/App.php:461
+#: src/App.php:456
 msgid "Apologies but the website is unavailable at the moment."
 msgstr ""
 
@@ -4887,7 +4887,7 @@ msgid "Job Parameters"
 msgstr ""
 
 #: src/Module/Admin/Queue.php:70 src/Module/Moderation/Reports.php:247
-#: src/Module/Settings/OAuth.php:58
+#: src/Module/Settings/OAuth.php:70
 msgid "Created"
 msgstr ""
 
@@ -6373,6 +6373,53 @@ msgstr ""
 msgid "Posts from %s can't be unshared"
 msgstr ""
 
+#: src/Module/Api/Subsonic/BaseSubsonic.php:130
+#, php-format
+msgid "Required parameter \"%s\" is missing."
+msgstr ""
+
+#: src/Module/Api/Subsonic/BaseSubsonic.php:158
+msgid "API keys are not supported, please use your username and the Subsonic password."
+msgstr ""
+
+#: src/Module/Api/Subsonic/BaseSubsonic.php:185
+msgid "Wrong username or password. The Subsonic password is created in the settings under \"Connected apps\"."
+msgstr ""
+
+#: src/Module/Api/Subsonic/CreateBookmark.php:50
+#: src/Module/Api/Subsonic/DeletePodcastEpisode.php:51
+#: src/Module/Api/Subsonic/DownloadPodcastEpisode.php:47
+#: src/Module/Api/Subsonic/GetPodcastEpisode.php:46
+#: src/Module/Api/Subsonic/Stream.php:51
+msgid "Episode not found."
+msgstr ""
+
+#: src/Module/Api/Subsonic/CreatePodcastChannel.php:48
+msgid "The podcast could not be added."
+msgstr ""
+
+#: src/Module/Api/Subsonic/DeletePodcastChannel.php:50
+#: src/Module/Api/Subsonic/GetPodcasts.php:47
+#: src/Module/Api/Subsonic/GetPodcasts.php:53
+msgid "Podcast not found."
+msgstr ""
+
+#: src/Module/Api/Subsonic/DeletePodcastChannel.php:57
+msgid "The podcast could not be removed."
+msgstr ""
+
+#: src/Module/Api/Subsonic/GetCoverArt.php:48
+msgid "Cover art not found."
+msgstr ""
+
+#: src/Module/Api/Subsonic/GetUser.php:25
+msgid "Only the own user can be requested."
+msgstr ""
+
+#: src/Module/Api/Subsonic/Unsupported.php:19
+msgid "This method is not supported."
+msgstr ""
+
 #: src/Module/Api/Twitter/ContactEndpoint.php:64
 msgid "Contact not found"
 msgstr ""
@@ -7152,7 +7199,7 @@ msgstr ""
 #: src/Module/Moderation/Users/Deleted.php:69
 #: src/Module/Moderation/Users/Index.php:89
 #: src/Module/Moderation/Users/Index.php:110
-#: src/Module/Moderation/Users/Pending.php:84 src/Module/Settings/OAuth.php:56
+#: src/Module/Moderation/Users/Pending.php:84 src/Module/Settings/OAuth.php:68
 msgid "Name"
 msgstr ""
 
@@ -10820,7 +10867,7 @@ msgstr ""
 msgid "New here?"
 msgstr ""
 
-#: src/Module/Security/Login.php:166
+#: src/Module/Security/Login.php:166 src/Module/Settings/OAuth.php:80
 msgid "Password"
 msgstr ""
 
@@ -12335,20 +12382,56 @@ msgstr ""
 msgid "Additional Features"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:55
+#: src/Module/Settings/OAuth.php:67
 msgid "Connected Apps"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:57
+#: src/Module/Settings/OAuth.php:69
 msgid "Home Page"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:59
+#: src/Module/Settings/OAuth.php:71
 msgid "Remove authorization"
 msgstr ""
 
-#: src/Module/Settings/OAuth.php:60
+#: src/Module/Settings/OAuth.php:72
 msgid "You have no connected apps."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:75
+msgid "Subsonic API"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:76
+msgid "Apps that support the Subsonic API can play the audio podcasts that you are subscribed to. They need a separate password, your account password isn't accepted there."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:77
+msgid "No password has been created yet, the access is disabled."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:78
+msgid "Server"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:79
+msgid "Username"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:81
+msgid "Create password"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:82
+msgid "Create new password"
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:83
+msgid "The current password stops working."
+msgstr ""
+
+#: src/Module/Settings/OAuth.php:84
+msgid "Disable access"
 msgstr ""
 
 #: src/Module/Settings/Profile/Index.php:105

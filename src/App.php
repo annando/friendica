@@ -14,6 +14,7 @@ use Friendica\App\Mode;
 use Friendica\App\Page;
 use Friendica\App\Request;
 use Friendica\App\Router;
+use Friendica\App\Version;
 use Friendica\Capabilities\ICanCreateResponses;
 use Friendica\Capabilities\ICanHandleRequests;
 use Friendica\Capabilities\IRequestHandler;
@@ -80,18 +81,12 @@ class App
 
 	/**
 	 * Returns the version from the VERSION file, the single source of the Friendica version.
+	 *
+	 * @see Version for classes that get it injected
 	 */
 	public static function version(): string
 	{
-		if (self::$version === null) {
-			$version = file_get_contents(dirname(__DIR__) . '/VERSION');
-			if ($version === false) {
-				throw new \RuntimeException('The VERSION file is not readable');
-			}
-			self::$version = trim($version);
-		}
-
-		return self::$version;
+		return self::$version ??= (new Version())->get();
 	}
 
 	/**
