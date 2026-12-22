@@ -152,6 +152,13 @@ class BaseSettings extends BaseModule
 		];
 
 		$tabs[] = [
+			'label'     => $this->t('Scrobbling'),
+			'url'       => 'settings/scrobbling',
+			'selected'  => ($this instanceof Settings\Scrobbling) ? 'active' : '',
+			'accesskey' => '',
+		];
+
+		$tabs[] = [
 			'label'     => $this->t('Files'),
 			'url'       => 'settings/attachments',
 			'selected'  => ($this instanceof Settings\Attachments) ? 'active' : '',

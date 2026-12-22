@@ -24,6 +24,7 @@ $profileRoutes = [
 	'/contacts[/{type}]'                                              => [Module\Profile\Contacts::class,      [R::GET]],
 	'/circles/{circle_id:\d+}/download'                               => [Module\Profile\CircleExport::class,  [R::GET]],
 	'/{filter:activities|media|original|posts|quotes|reshares|votes}' => [Module\Profile\Posts::class, [R::GET]],
+	'/listens'                                                        => [Module\Profile\Listens::class,       [R::GET]],
 	'/photos'                                                         => [Module\Profile\Photos::class,        [R::GET, R::POST]],
 	'/profile'                                                        => [Module\Profile\Profile::class,       [R::GET]],
 	'/remote_follow'                                                  => [Module\Profile\RemoteFollow::class,  [R::GET, R::POST]],
@@ -375,6 +376,17 @@ return [
 			'/media'          => [Module\Api\Mastodon\Media::class,         [        R::POST]],
 			'/search'         => [Module\Api\Mastodon\Search::class,        [R::GET         ]],
 			'/suggestions'    => [Module\Api\Mastodon\Suggestions::class,   [R::GET         ]],
+		],
+		'/listenbrainz/1' => [
+			'/submit-listens'  => [Module\Api\ListenBrainz\SubmitListens::class, [        R::POST]],
+			'/validate-token'  => [Module\Api\ListenBrainz\ValidateToken::class, [R::GET         ]],
+			'/user/{nickname}' => [
+				'/following'    => [Module\Api\ListenBrainz\Following::class,   [R::GET]],
+				'/listen-count' => [Module\Api\ListenBrainz\ListenCount::class, [R::GET]],
+				'/listens'      => [Module\Api\ListenBrainz\UserListens::class, [R::GET]],
+				'/playing-now'  => [Module\Api\ListenBrainz\PlayingNow::class,  [R::GET]],
+			],
+			'/stats/user/{nickname}/{type:artists|releases|recordings}' => [Module\Api\ListenBrainz\Statistics::class, [R::GET]],
 		],
 		'/meta'   => [Module\Api\Mastodon\Unimplemented::class, [R::POST        ]], // not supported
 		'/oembed' => [Module\Api\Mastodon\Unimplemented::class, [R::GET         ]],
@@ -745,6 +757,7 @@ return [
 		'/features'                        => [Module\Settings\Features::class,         [R::GET, R::POST]],
 		'/importcontacts'                  => [Module\Settings\ContactImport::class,    [R::GET, R::POST]],
 		'/oauth'                           => [Module\Settings\OAuth::class,            [R::GET, R::POST]],
+		'/scrobbling'                      => [Module\Settings\Scrobbling::class,       [R::GET, R::POST]],
 		'/profile'                         => [
 			'[/]'                => [Module\Settings\Profile\Index::class,       [R::GET, R::POST]],
 			'/photo[/new]'       => [Module\Settings\Profile\Photo\Index::class, [R::GET, R::POST]],

@@ -23,7 +23,7 @@ final class FunkwhaleTrackParser
 {
 	/**
 	 * @param array $track Compacted Funkwhale "Track" object
-	 * @return array{artist?: string, title?: string, album?: ?string, musicbrainz-id?: ?string} Empty when the object isn't a usable track
+	 * @return array{artist?: string, title?: string, album?: ?string, length?: ?int, musicbrainz-id?: ?string} Empty when the object isn't a usable track
 	 */
 	public function parse(array $track): array
 	{
@@ -44,8 +44,24 @@ final class FunkwhaleTrackParser
 			'artist'         => $artist,
 			'title'          => $title,
 			'album'          => $album !== '' ? $album : null,
+			'length'         => $this->getLength($this->fetchString($track, 'as:duration')),
 			'musicbrainz-id' => $mbid !== '' ? $mbid : null,
 		];
+	}
+
+	/**
+	 * Funkwhale itself doesn't send a duration with the track, but Friendica does.
+	 *
+	 * @param string $duration Duration in the xsd:duration format, like "PT3M20.248S"
+	 * @return ?int Length in milliseconds
+	 */
+	private function getLength(string $duration): ?int
+	{
+		if (!preg_match('/^PT(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/', $duration, $matches)) {
+			return null;
+		}
+
+		return (int) round((((int) ($matches[1] ?? 0) * 60 + (int) ($matches[2] ?? 0)) * 60 + (float) ($matches[3] ?? 0)) * 1000);
 	}
 
 	/**

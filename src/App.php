@@ -39,7 +39,9 @@ use Friendica\Database\Definition\DbaDefinition;
 use Friendica\Database\Definition\ViewDefinition;
 use Friendica\Event\ConfigLoadedEvent;
 use Friendica\Event\InitEvent;
+use Friendica\Event\ProfileTabsEvent;
 use Friendica\Event\WorkerJobStartEvent;
+use Friendica\Listen\ProfileTab;
 use Friendica\Model\Contact\User as ContactUser;
 use Friendica\Module\Maintenance;
 use Friendica\Module\Response;
@@ -315,6 +317,9 @@ class App
 	{
 		/** @var \Friendica\Core\Event\EventDispatcher */
 		$eventDispatcher = $this->container->create(EventDispatcherInterface::class);
+
+		// Registered before the hooks, so that addons see the tab
+		$eventDispatcher->addListener(ProfileTabsEvent::NAME, fn (ProfileTabsEvent $event) => $this->container->create(ProfileTab::class)($event));
 
 		foreach (HookEventBridge::getStaticSubscribedEvents() as $eventName => $methodName) {
 			$eventDispatcher->addListener($eventName, [HookEventBridge::class, $methodName]);

@@ -497,6 +497,9 @@ class Receiver
 				'album'  => JsonLD::fetchElement($activity['as:object'], 'litepub:album', '@value'),
 				'length' => JsonLD::fetchElement($activity['as:object'], 'litepub:length', '@value'),
 			];
+
+			// Friendica embeds the track, Funkwhale only sends its id
+			$object_data['track'] = $object_data['object_type'] === 'fw:Track' ? $activity['as:object'] : [];
 		} else {
 			$object_data = [];
 

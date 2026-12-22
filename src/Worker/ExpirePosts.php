@@ -195,7 +195,7 @@ class ExpirePosts
 	}
 
 	/**
-	 * Delete listen activities that are older than the lifespan of remote items
+	 * Delete listen activities of remote contacts that are older than the lifespan of remote items
 	 *
 	 * The tracks are kept, so that their later normalisation isn't lost.
 	 */
@@ -207,7 +207,7 @@ class ExpirePosts
 			return;
 		}
 
-		$condition = ["`received` < ?", DateTimeFormat::utc('now - ' . $expire_days . ' days')];
+		$condition = ["`received` < ? AND NOT `author-id` IN (SELECT `pid` FROM `account-user-view` WHERE `self`)", DateTimeFormat::utc('now - ' . $expire_days . ' days')];
 		$pass      = 0;
 		do {
 			++$pass;

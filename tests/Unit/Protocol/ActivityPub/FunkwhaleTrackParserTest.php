@@ -58,8 +58,31 @@ final class FunkwhaleTrackParserTest extends TestCase
 			'artist'         => 'Rose Gray feat. Jamie T',
 			'title'          => 'Blink Twice',
 			'album'          => 'Louder, Please',
+			'length'         => null,
 			'musicbrainz-id' => '0f9fa2d8-1c5f-4a3e-9d55-6a1b9c3f6d2e',
 		], (new FunkwhaleTrackParser())->parse($this->track()));
+	}
+
+	public static function dataDuration(): array
+	{
+		return [
+			'minutes and seconds'  => ['PT3M20S', 200000],
+			'fractional seconds'   => ['PT3M20.248S', 200248],
+			'hours'                => ['PT1H2M3S', 3723000],
+			'seconds only'         => ['PT45S', 45000],
+			'days are unsupported' => ['P1DT2H', null],
+			'missing unit'         => ['PT200', null],
+			'no value'             => ['PT', null],
+			'invalid'              => ['3:20', null],
+		];
+	}
+
+	#[DataProvider('dataDuration')]
+	public function testDurationIsParsed(string $duration, ?int $length): void
+	{
+		$track = $this->track(['as:duration' => ['@type' => 'http://www.w3.org/2001/XMLSchema#duration', '@value' => $duration]]);
+
+		self::assertSame($length, (new FunkwhaleTrackParser())->parse($track)['length']);
 	}
 
 	public function testArtistCreditsAreOrderedByIndex(): void

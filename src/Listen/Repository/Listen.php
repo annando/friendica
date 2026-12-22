@@ -11,6 +11,7 @@ namespace Friendica\Listen\Repository;
 
 use Friendica\Database\Database;
 use Friendica\Database\Definition\DbaDefinition;
+use Friendica\Listen\Enum\StatisticType;
 use Friendica\Listen\TrackMetadata;
 use Friendica\Util\DateTimeFormat;
 use Psr\Clock\ClockInterface;
@@ -65,6 +66,15 @@ class Listen
 	}
 
 	/**
+	 * @param string $nickname Nickname of a local user
+	 * @throws \Exception
+	 */
+	public function hasListensOfUser(string $nickname): bool
+	{
+		return $this->database->exists('listen', ["`author-id` IN (SELECT `pid` FROM `account-user-view` WHERE `self` AND `nick` = ?)", $nickname]);
+	}
+
+	/**
 	 * Tracks a contact listened to, newest first
 	 *
 	 * @param int $authorId Public contact id (uid=0) of the listener
@@ -97,6 +107,167 @@ class Listen
 		$this->database->close($listens);
 
 		return $tracks;
+	}
+
+	/**
+	 * Listens of a contact in a time span, newest first
+	 *
+	 * Without an upper limit, the listens right after the lower limit are returned.
+	 *
+	 * @param int         $authorId Public contact id (uid=0) of the listener
+	 * @param string|null $before   Only listens before this date
+	 * @param string|null $after    Only listens after this date
+	 * @param int         $limit    Maximum number of listens
+	 * @return array<int, array{artist: string, title: string, album: ?string, length: ?int, musicbrainz-id: ?string, hash: string, created: string, received: string}>
+	 * @throws \Exception
+	 */
+	public function getListens(int $authorId, ?string $before, ?string $after, int $limit): array
+	{
+		$condition = "`listen`.`author-id` = ?";
+		$params    = [$authorId];
+		if ($before !== null) {
+			$condition .= " AND `listen`.`created` < ?";
+			$params[] = $before;
+		}
+		if ($after !== null) {
+			$condition .= " AND `listen`.`created` > ?";
+			$params[] = $after;
+		}
+		$params[] = $limit;
+
+		$ascending = ($before === null) && ($after !== null);
+
+		$listens = $this->database->p(
+			"SELECT `listen-track`.`artist`, `listen-track`.`title`, `listen-track`.`album`, `listen-track`.`length`, `listen-track`.`musicbrainz-id`, `listen-track`.`hash`, `listen`.`created`, `listen`.`received`
+				FROM `listen` INNER JOIN `listen-track` ON `listen-track`.`id` = `listen`.`track-id`
+				WHERE " . $condition . " ORDER BY `listen`.`created` " . ($ascending ? "ASC" : "DESC") . " LIMIT ?",
+			$params,
+		);
+
+		$tracks = [];
+		while ($listen = $this->database->fetch($listens)) {
+			$tracks[] = [
+				'artist'         => $listen['artist'],
+				'title'          => $listen['title'],
+				'album'          => $listen['album'],
+				'length'         => isset($listen['length']) ? (int) $listen['length'] : null,
+				'musicbrainz-id' => $listen['musicbrainz-id'],
+				'hash'           => $listen['hash'],
+				'created'        => $listen['created'],
+				'received'       => $listen['received'],
+			];
+		}
+		$this->database->close($listens);
+
+		return $ascending ? array_reverse($tracks) : $tracks;
+	}
+
+	/**
+	 * @param int $authorId Public contact id (uid=0) of the listener
+	 * @throws \Exception
+	 */
+	public function countListens(int $authorId): int
+	{
+		return $this->database->count('listen', ['author-id' => $authorId]);
+	}
+
+	/**
+	 * @param int $authorId Public contact id (uid=0) of the listener
+	 * @return array{oldest: ?string, latest: ?string} Dates of the oldest and the latest listen
+	 * @throws \Exception
+	 */
+	public function getTimespan(int $authorId): array
+	{
+		$listens = $this->database->fetchFirst("SELECT MIN(`created`) AS `oldest`, MAX(`created`) AS `latest` FROM `listen` WHERE `author-id` = ?", $authorId);
+
+		return ['oldest' => $listens['oldest'] ?? null, 'latest' => $listens['latest'] ?? null];
+	}
+
+	/**
+	 * Most played artists, releases or recordings of a contact in a time span
+	 *
+	 * @param int           $authorId Public contact id (uid=0) of the listener
+	 * @param StatisticType $type     Grouping of the listens
+	 * @param string        $from     Start date of the time span
+	 * @param string        $to       End date of the time span, not included
+	 * @param int           $start    Number of entries to skip
+	 * @param int           $limit    Maximum number of entries
+	 * @return array<int, array{artist: string, title: ?string, album: ?string, count: int}>
+	 * @throws \Exception
+	 */
+	public function getTop(int $authorId, StatisticType $type, string $from, string $to, int $start, int $limit): array
+	{
+		$fields  = $this->getStatisticFields($type);
+		$entries = $this->database->p(
+			"SELECT " . implode(', ', $fields) . ", COUNT(*) AS `count`
+				FROM `listen` INNER JOIN `listen-track` ON `listen-track`.`id` = `listen`.`track-id`
+				WHERE " . $this->getStatisticCondition($type) . "
+				GROUP BY " . implode(', ', $fields) . " ORDER BY `count` DESC, " . implode(', ', $fields) . " LIMIT ?, ?",
+			$authorId,
+			$from,
+			$to,
+			$start,
+			$limit,
+		);
+
+		$top = [];
+		while ($entry = $this->database->fetch($entries)) {
+			$top[] = [
+				'artist' => $entry['artist'],
+				'title'  => $entry['title'] ?? null,
+				'album'  => $entry['album'] ?? null,
+				'count'  => (int) $entry['count'],
+			];
+		}
+		$this->database->close($entries);
+
+		return $top;
+	}
+
+	/**
+	 * Number of different artists, releases or recordings of a contact in a time span
+	 *
+	 * @param int           $authorId Public contact id (uid=0) of the listener
+	 * @param StatisticType $type     Grouping of the listens
+	 * @param string        $from     Start date of the time span
+	 * @param string        $to       End date of the time span, not included
+	 * @throws \Exception
+	 */
+	public function countTop(int $authorId, StatisticType $type, string $from, string $to): int
+	{
+		$count = $this->database->fetchFirst(
+			"SELECT COUNT(*) AS `count` FROM (SELECT 1
+				FROM `listen` INNER JOIN `listen-track` ON `listen-track`.`id` = `listen`.`track-id`
+				WHERE " . $this->getStatisticCondition($type) . "
+				GROUP BY " . implode(', ', $this->getStatisticFields($type)) . ") AS `entries`",
+			$authorId,
+			$from,
+			$to,
+		);
+
+		return (int) ($count['count'] ?? 0);
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function getStatisticFields(StatisticType $type): array
+	{
+		return match ($type) {
+			StatisticType::Artists    => ["`listen-track`.`artist`"],
+			StatisticType::Releases   => ["`listen-track`.`artist`", "`listen-track`.`album`"],
+			StatisticType::Recordings => ["`listen-track`.`artist`", "`listen-track`.`title`"],
+		};
+	}
+
+	private function getStatisticCondition(StatisticType $type): string
+	{
+		$condition = "`listen`.`author-id` = ? AND `listen`.`created` >= ? AND `listen`.`created` < ?";
+		if ($type === StatisticType::Releases) {
+			$condition .= " AND `listen-track`.`album` != ''";
+		}
+
+		return $condition;
 	}
 
 	/**
