@@ -13,6 +13,7 @@ use Friendica\App\Arguments;
 use Friendica\App\BaseURL;
 use Friendica\Core\L10n;
 use Friendica\Listen\PlayingNow as PlayingNowCache;
+use Friendica\Listen\Repository\Listen;
 use Friendica\Listen\ScrobbleToken;
 use Friendica\Module\Response;
 use Friendica\Util\Profiler;
@@ -27,6 +28,7 @@ class PlayingNow extends BaseListenBrainz
 {
 	public function __construct(
 		private readonly PlayingNowCache $playingNow,
+		private readonly Listen $listenRepository,
 		ScrobbleToken $scrobbleToken,
 		L10n $l10n,
 		BaseURL $baseUrl,
@@ -44,6 +46,9 @@ class PlayingNow extends BaseListenBrainz
 	{
 		$owner = $this->getUser();
 		$track = $this->playingNow->get($owner['uid']);
+		if ($track !== null) {
+			$track['album-image'] = $this->listenRepository->getAlbumImage($track['hash']);
+		}
 
 		$this->earlyJsonExit(['payload' => [
 			'count'       => $track !== null ? 1 : 0,

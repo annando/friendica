@@ -12,7 +12,10 @@ namespace Friendica\Test\Functional\Module\Contact;
 use Friendica\Core\Renderer;
 use Friendica\Database\DBA;
 use Friendica\DI;
+use Friendica\Listen\Enum\TrackSource;
 use Friendica\Listen\Repository\Listen;
+use Friendica\Listen\Repository\Track;
+use Friendica\Listen\ResolvedTrack;
 use Friendica\Listen\TrackMetadata;
 use Friendica\Model\Contact as ModelContact;
 use Friendica\Module\Contact;
@@ -62,6 +65,19 @@ final class ListensTest extends FixtureTestCase
 		self::assertStringContainsString('<td>3:20</td>', $html);
 		self::assertStringContainsString('Waist 36 Leg 32', $html);
 		self::assertLessThan(strpos($html, 'Blink Twice'), strpos($html, 'Waist 36 Leg 32'));
+	}
+
+	public function testFoundTrackIsShownWithCover(): void
+	{
+		$this->insertListen('Radiohead', 'Karma Police', 264067, '2026-12-05 10:06:17');
+
+		self::assertStringNotContainsString('/photo/track/', $this->content(self::CONTACT));
+
+		$tracks  = $this->dice->create(Track::class);
+		$trackId = $tracks->store(new ResolvedTrack(TrackSource::Deezer, '138539981', 'Radiohead', 'Karma Police', albumImage: 'https://cdn-images.dzcdn.net/images/cover/05a186e0a859a36f9cd51cdae2158fe1/1000x1000-000000-80-0-0.jpg'));
+		$tracks->assign((int) DBA::selectFirst('listen-track', ['id'], ['title' => 'Karma Police'])['id'], $trackId);
+
+		self::assertStringContainsString('/photo/track/80/' . $trackId . '"', $this->content(self::CONTACT));
 	}
 
 	public function testPageWithoutTracks(): void

@@ -10,10 +10,12 @@ declare(strict_types=1);
 namespace Friendica\Content;
 
 use Friendica\App\Arguments;
+use Friendica\App\BaseURL;
 use Friendica\Core\L10n;
 use Friendica\Core\Renderer;
 use Friendica\Listen\Repository\Listen;
 use Friendica\Util\DateTimeFormat;
+use Friendica\Util\Proxy;
 
 /**
  * List of the tracks someone recently listened to, used on the contact and on the profile pages
@@ -29,6 +31,7 @@ final readonly class ListenList
 		private Listen $listens,
 		private L10n $l10n,
 		private Arguments $args,
+		private BaseURL $baseUrl,
 	) {}
 
 	/**
@@ -41,6 +44,7 @@ final readonly class ListenList
 		$tracks = [];
 		foreach ($this->listens->getRecent($authorId, $pager->getStart(), $pager->getItemsPerPage()) as $listen) {
 			$tracks[] = [
+				'cover'  => $listen['album-image'] ? $this->baseUrl . '/photo/track/' . Proxy::PIXEL_THUMB . '/' . $listen['track-id'] : '',
 				'artist' => $listen['artist'],
 				'title'  => $listen['title'],
 				'album'  => $listen['album'] ?? '',

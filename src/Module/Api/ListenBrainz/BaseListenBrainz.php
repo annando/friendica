@@ -15,6 +15,7 @@ use Friendica\App\Arguments;
 use Friendica\App\BaseURL;
 use Friendica\BaseModule;
 use Friendica\Core\L10n;
+use Friendica\Listen\CoverArt;
 use Friendica\Listen\ScrobbleToken;
 use Friendica\Model\User;
 use Friendica\Module\Response;
@@ -94,7 +95,7 @@ abstract class BaseListenBrainz extends BaseModule
 	/**
 	 * Track in the format of the "track_metadata" of ListenBrainz
 	 *
-	 * @param array{artist: string, title: string, album: ?string, length: ?int, musicbrainz-id: ?string, hash: string} $track
+	 * @param array{artist: string, title: string, album: ?string, length: ?int, musicbrainz-id: ?string, hash: string, album-image: ?string} $track
 	 */
 	protected function getTrackMetadata(array $track): array
 	{
@@ -109,11 +110,31 @@ abstract class BaseListenBrainz extends BaseModule
 			], fn ($value) => $value !== null),
 		];
 
-		if ($track['musicbrainz-id'] !== null) {
-			$metadata['mbid_mapping'] = ['recording_mbid' => $track['musicbrainz-id']];
+		$mapping = array_filter(['recording_mbid' => $track['musicbrainz-id']]) + $this->getCoverIds($track['album-image']);
+		if (!empty($mapping)) {
+			$metadata['mbid_mapping'] = $mapping;
 		}
 
 		return $metadata;
+	}
+
+	/**
+	 * Ids of the album cover at the Cover Art Archive
+	 *
+	 * ListenBrainz doesn't return links to the covers, the clients create them from these ids.
+	 * Some use the "release_mbid", so it has to be the release that contains the cover.
+	 *
+	 * @param ?string $albumImage Link to the album cover
+	 * @return array{caa_id?: int, caa_release_mbid?: string, release_mbid?: string} Empty when the cover isn't from the Cover Art Archive
+	 */
+	protected function getCoverIds(?string $albumImage): array
+	{
+		$cover = CoverArt::fromUrl($albumImage);
+		if ($cover === null) {
+			return [];
+		}
+
+		return ['caa_id' => $cover->id, 'caa_release_mbid' => $cover->releaseMbid, 'release_mbid' => $cover->releaseMbid];
 	}
 
 	/**
