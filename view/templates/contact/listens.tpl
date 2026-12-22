@@ -13,6 +13,7 @@
 		<table class="table">
 			<thead>
 				<tr>
+					<th></th>
 					<th>{{$artist}}</th>
 					<th>{{$track}}</th>
 					<th>{{$album}}</th>
@@ -23,6 +24,7 @@
 			<tbody>
 				{{foreach $tracks as $listen}}
 				<tr>
+					<td>{{if $listen.cover}}<img src="{{$listen.cover}}" alt="" aria-hidden="true" width="40" height="40" style="max-width: none; object-fit: cover" loading="lazy">{{/if}}</td>
 					<td>{{$listen.artist}}</td>
 					<td>{{$listen.title}}</td>
 					<td>{{$listen.album}}</td>

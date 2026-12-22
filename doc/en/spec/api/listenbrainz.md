@@ -62,7 +62,19 @@ Supports the parameters `count` (default 25, at most 100), `offset` and `range`.
 The statistics are calculated on request.
 The ranges `week`, `month`, `quarter`, `half_yearly` and `year` are the last complete week, month, quarter, half year or year, the ranges starting with `this_` end now.
 Recordings are grouped by artist and title, releases by artist and album.
-MusicBrainz ids aren't returned in the statistics.
+The releases and recordings contain the ids of the [album cover](#album-covers), other MusicBrainz ids aren't returned.
+
+## Album covers
+
+Like ListenBrainz, Friendica doesn't return links to the album covers, but their ids at the [Cover Art Archive](https://musicbrainz.org/doc/Cover_Art_Archive/API).
+The fields are `caa_id`, `caa_release_mbid` and `release_mbid`.
+Listens and the currently playing track contain them in `mbid_mapping`, the statistics in the entries for releases and recordings.
+The link to a cover is `https://coverartarchive.org/release/<caa_release_mbid>/<caa_id>-500.jpg`.
+
+The covers are searched in the background, so they are missing directly after a track had been submitted for the first time.
+The track is searched at MusicBrainz by its `recording_mbid`, or at Deezer and MusicBrainz by its artist and title.
+Tracks whose cover is only known by Deezer have a cover on the web pages, but not in the API.
+The search can be disabled with the config value `system.listen_track_lookup`.
 
 ## Federation
 

@@ -94,6 +94,7 @@
 | [subscription](help/spec/database/db-subscription) | Push Subscription for the API |
 | [system-channel-post](help/spec/database/db-system-channel-post) | Posts in a system channel |
 | [tag](help/spec/database/db-tag) | tags and mentions |
+| [track](help/spec/database/db-track) | Tracks with the data of the music service they had been found at |
 | [user](help/spec/database/db-user) | The local users |
 | [user-contact](help/spec/database/db-user-contact) | User specific public contact data |
 | [user-gserver](help/spec/database/db-user-gserver) | User settings about remote servers |

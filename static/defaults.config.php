@@ -379,6 +379,11 @@ return [
 		// A comma separated list of server hostnames that should get limited profile data
 		'limited_servers' => '',
 
+		// listen_track_lookup (Boolean)
+		// Search the tracks of listen activities (scrobbles) at Deezer and MusicBrainz to get the album covers.
+		// Artist and title of the tracks are sent to these services.
+		'listen_track_lookup' => true,
+
 		// local_tags (Boolean)
 		// If activated, all hashtags will point to the local server.
 		'local_tags' => true,
