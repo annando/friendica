@@ -339,7 +339,7 @@ class Processor
 	 * Store a listen activity (scrobble)
 	 *
 	 * Supported are the formats of Pleroma, where the track data is embedded in the object,
-	 * and Funkwhale, where the referenced track is fetched.
+	 * and Funkwhale, where the referenced track is fetched. Friendica uses the format of Funkwhale with an embedded track.
 	 *
 	 * @param array $activity
 	 * @throws \Exception
@@ -400,7 +400,7 @@ class Processor
 		}
 
 		if (DI::listenRepository()->insert($uri_id, $author_id, $track, $created)) {
-			DI::logger()->info('Listen stored', ['id' => $activity['id'], 'author-id' => $author_id, 'artist' => $artist, 'title' => $title]);
+			DI::logger()->info('Listen stored', ['id' => $activity['id'], 'author-id' => $author_id, 'artist' => $artist, 'title' => $title, 'track' => $listen['source'] ?? 'embedded']);
 		} else {
 			DI::logger()->info('Listen not stored', ['id' => $activity['id'], 'author-id' => $author_id]);
 		}
@@ -409,9 +409,9 @@ class Processor
 	}
 
 	/**
-	 * Track data of a listen activity from Funkwhale
+	 * Track data of a listen activity with a track in the format of Funkwhale
 	 *
-	 * Funkwhale only sends the type and the id of the track, so the track has to be fetched.
+	 * Friendica embeds the track. Funkwhale only sends the type and the id of the track, so the track has to be fetched.
 	 *
 	 * @param array $activity Activity array
 	 * @return array Track data in the format of $activity['listen'], empty if the object isn't a Funkwhale track
@@ -423,13 +423,23 @@ class Processor
 			return [];
 		}
 
+		$parser = new FunkwhaleTrackParser();
+
+		// An embedded track is only trusted when it belongs to the host of the actor, the host of the listen id has already been checked
+		$object_host = strtolower((string) parse_url($activity['object_id'], PHP_URL_HOST));
+		$actor_host  = strtolower((string) parse_url($activity['actor'], PHP_URL_HOST));
+		if (isset($activity['track']['as:name']) && ($object_host === $actor_host)) {
+			return $parser->parse($activity['track']);
+		}
+
 		$track = self::fetchCachedActivity($activity['object_id'], 0);
 		if (empty($track)) {
 			DI::logger()->info('Funkwhale track could not be fetched', ['id' => $activity['id'], 'object' => $activity['object_id']]);
 			return [];
 		}
 
-		return (new FunkwhaleTrackParser())->parse(JsonLD::compact($track));
+		$listen = $parser->parse(JsonLD::compact($track));
+		return $listen ? array_merge($listen, ['source' => 'fetched']) : [];
 	}
 
 	/**

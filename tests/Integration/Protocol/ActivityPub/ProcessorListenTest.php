@@ -81,6 +81,36 @@ class ProcessorListenTest extends FixtureTestCase
 		];
 	}
 
+	/**
+	 * Activity array like the receiver creates it out of a listen activity of Friendica, the track is embedded
+	 */
+	private function friendicaListen(string $actor, array $track = []): array
+	{
+		$id = 'https://friendica.example/listen/' . uniqid();
+
+		return [
+			'id'          => $id,
+			'object_id'   => $id . '#track',
+			'object_type' => 'fw:Track',
+			'actor'       => $actor,
+			'receiver'    => [0 => 0],
+			'listen'      => ['artist' => null, 'title' => null, 'album' => null, 'length' => null],
+			'track'       => array_merge([
+				'@id'              => $id . '#track',
+				'@type'            => 'fw:Track',
+				'as:name'          => 'Blink Twice',
+				'as:duration'      => ['@type' => 'http://www.w3.org/2001/XMLSchema#duration', '@value' => 'PT3M20.248S'],
+				'fw:musicbrainzId' => '0f9fa2d8-1c5f-4a3e-9d55-6a1b9c3f6d2e',
+				'fw:artist_credit' => ['@list' => [[
+					'@type'     => 'fw:ArtistCredit',
+					'fw:artist' => ['@type' => 'fw:Artist', 'as:name' => 'Rose Gray'],
+					'fw:credit' => ['@type' => 'http://www.w3.org/2001/XMLSchema#string', '@value' => 'Rose Gray'],
+				]]],
+				'fw:album' => ['@type' => 'fw:Album', 'as:name' => 'Louder, Please'],
+			], $track),
+		];
+	}
+
 	private function cacheTrack(array $track): void
 	{
 		DI::cache()->set(Processor::CACHEKEY_FETCH_ACTIVITY . '0:' . hash('sha256', $track['id']), $track, Duration::FIVE_MINUTES);
@@ -340,5 +370,58 @@ class ProcessorListenTest extends FixtureTestCase
 		Processor::processListen($activity);
 
 		self::assertSame(4294967295, (int) $this->getListen($activity['id'])['length']);
+	}
+
+	public function testEmbeddedTrackIsStored(): void
+	{
+		$actor    = $this->createContact('friendica.example');
+		$activity = $this->friendicaListen($actor);
+
+		Processor::processListen($activity);
+
+		$listen = $this->getListen($activity['id']);
+		self::assertSame(Contact::getIdForURL($actor), (int) $listen['author-id']);
+		self::assertSame('Rose Gray', $listen['artist']);
+		self::assertSame('Blink Twice', $listen['title']);
+		self::assertSame('Louder, Please', $listen['album']);
+		self::assertSame(200248, (int) $listen['length']);
+		self::assertSame('0f9fa2d8-1c5f-4a3e-9d55-6a1b9c3f6d2e', $listen['musicbrainz-id']);
+	}
+
+	public function testEmbeddedTrackWithoutAlbumIsStored(): void
+	{
+		$track = $this->friendicaListen($this->createContact('friendica.example'))['track'];
+		unset($track['fw:album'], $track['as:duration']);
+		$activity = $this->friendicaListen($this->createContact('friendica.example'), $track);
+
+		Processor::processListen($activity);
+
+		$listen = $this->getListen($activity['id']);
+		self::assertSame('Blink Twice', $listen['title']);
+		self::assertNull($listen['album']);
+		self::assertNull($listen['length']);
+	}
+
+	public function testEmbeddedTrackOfAnotherHostIsFetched(): void
+	{
+		$track    = $this->funkwhaleTrack();
+		$activity = $this->friendicaListen($this->createContact('friendica.example'), ['as:name' => 'Forged']);
+
+		$this->cacheTrack($track);
+		$activity['object_id'] = $track['id'];
+
+		Processor::processListen($activity);
+
+		self::assertSame('Blink Twice', $this->getListen($activity['id'])['title']);
+		self::assertSame('Louder, Please', $this->getListen($activity['id'])['album']);
+	}
+
+	public function testUnusableEmbeddedTrackIsIgnored(): void
+	{
+		$activity = $this->friendicaListen($this->createContact('friendica.example'), ['fw:artist_credit' => ['@list' => []]]);
+
+		Processor::processListen($activity);
+
+		self::assertSame([], $this->getListen($activity['id']));
 	}
 }
