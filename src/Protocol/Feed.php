@@ -1222,7 +1222,8 @@ class Feed
 	 * Fetch the channel data of a podcast
 	 *
 	 * Podcasts are detected by the namespace of the iTunes podcast extension or the Podcasting 2.0 extension.
-	 * The feeds of MediathekViewWeb use neither of them, but their entries have got the same structure.
+	 * The feeds of MediathekViewWeb and the video collections of the Internet Archive use neither of them,
+	 * but their entries have got the same structure.
 	 *
 	 * @param DOMDocument $doc
 	 * @param DOMXPath    $xpath
@@ -1231,8 +1232,9 @@ class Feed
 	private static function getPodcastChannel(DOMDocument $doc, DOMXPath $xpath): array
 	{
 		$mediathek = $xpath->query('/rss/channel/item[enclosure]/websiteUrl')->length > 0;
+		$archive   = $xpath->query("/rss/channel[starts-with(link, 'https://archive.org/details/')]/item/enclosure[starts-with(@type, 'video/')]")->length > 0;
 
-		if (!$mediathek && (self::getNamespace($doc, self::ITUNES) === null) && (self::getNamespace($doc, self::PODCAST) === null)) {
+		if (!$mediathek && !$archive && (self::getNamespace($doc, self::ITUNES) === null) && (self::getNamespace($doc, self::PODCAST) === null)) {
 			return [];
 		}
 
@@ -1612,6 +1614,11 @@ class Feed
 					} elseif ($attribute->name == 'type') {
 						$type = $attribute->textContent;
 					}
+				}
+
+				// The Internet Archive uses this type for MP4 files, browsers don't play it
+				if ($type === 'video/h264') {
+					$type = 'video/mp4';
 				}
 
 				if (!empty($href)) {

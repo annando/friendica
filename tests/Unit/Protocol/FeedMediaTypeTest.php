@@ -14,6 +14,7 @@ use Friendica\App\BaseURL;
 use Friendica\Content\Post\Entity\PostMedia;
 use Friendica\Core\Cache\Capability\ICanCache;
 use Friendica\Core\Config\Capability\IManageConfigValues;
+use Friendica\Core\Session\Capability\IHandleUserSessions;
 use Friendica\DI;
 use Friendica\Model\Item;
 use Friendica\Network\HTTPClient\Capability\ICanSendHttpRequests;
@@ -38,6 +39,9 @@ class FeedMediaTypeTest extends TestCase
 
 	private const MEDIATHEK = '<link>https://video.example/tatort.mp4</link><description>Mediathek &amp;amp; description</description><guid isPermaLink="false">ZyPsarYss5uRU2B4=</guid><category>Tatort</category>'
 		. '<enclosure url="https://video.example/tatort.mp4" length="1000" type="video/mp4"/><duration>2648</duration><websiteUrl>https://www.ardmediathek.de/video/abc</websiteUrl>';
+
+	private const ARCHIVE = '<link>https://archive.org/details/abc</link><description>Description</description><guid>https://archive.org/details/abc</guid>'
+		. '<media:thumbnail url="https://archive.org/download/abc/format=Thumbnail"/><enclosure url="https://archive.org/download/abc/format=h.264" type="video/h264" length="111111"/>';
 
 	protected function setUp(): void
 	{
@@ -67,6 +71,7 @@ class FeedMediaTypeTest extends TestCase
 			EventDispatcherInterface::class => $eventDispatcher,
 			ICanSendHttpRequests::class     => $httpClient,
 			ICanCache::class                => $cache,
+			IHandleUserSessions::class      => $this->createStub(IHandleUserSessions::class),
 			default                         => throw new \InvalidArgumentException('Unexpected DI::create() call for class: ' . $name),
 		});
 
@@ -78,6 +83,11 @@ class FeedMediaTypeTest extends TestCase
 		return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" ' . $namespaces . '><channel><title>Feed</title><link>https://feed.example/</link><image><url>https://feed.example/logo.png</url></image>'
 			. implode('', array_map(fn (string $item): string => '<item><title>Entry</title>' . $item . '</item>', $items))
 			. '</channel></rss>';
+	}
+
+	private static function archive(string ...$items): string
+	{
+		return str_replace('https://feed.example/</link>', 'https://archive.org/details/collection</link>', self::rss('xmlns:media="http://search.yahoo.com/mrss/"', ...$items));
 	}
 
 	private static function enclosure(string $type): string
@@ -155,6 +165,18 @@ class FeedMediaTypeTest extends TestCase
 			'MediathekViewWeb search with HLS videos' => [
 				self::rss('', str_replace('video/mp4', 'application/vnd.apple.mpegurl', self::MEDIATHEK)),
 				Item::PT_VIDEO,
+			],
+			'video collection of the Internet Archive' => [
+				self::archive(self::ARCHIVE, self::ARCHIVE),
+				Item::PT_VIDEO,
+			],
+			'mixed collection of the Internet Archive' => [
+				self::archive(self::ARCHIVE, '<link>https://archive.org/details/1</link>', '<link>https://archive.org/details/2</link>'),
+				Item::PT_ARTICLE,
+			],
+			'audio collection of the Internet Archive' => [
+				self::archive(self::enclosure('audio/mpeg'), self::enclosure('audio/mpeg')),
+				Item::PT_ARTICLE,
 			],
 			'news feed with few video players' => [
 				self::rss($media, self::VIMEO, '<link>https://feed.example/1</link>', '<link>https://feed.example/2</link>'),
@@ -259,5 +281,17 @@ class FeedMediaTypeTest extends TestCase
 		self::assertSame(PostMedia::TYPE_VIDEO, $item['attachments'][0]['type']);
 		self::assertSame('https://video.example/tatort.mp4', $item['attachments'][0]['url']);
 		self::assertSame(2648, $item['attachments'][0]['duration']);
+	}
+
+	public function testInternetArchiveVideo(): void
+	{
+		$item = Feed::import(self::archive(self::ARCHIVE))['items'][0];
+
+		self::assertSame('https://archive.org/details/abc', $item['plink']);
+		self::assertCount(1, $item['attachments']);
+		self::assertSame(PostMedia::TYPE_VIDEO, $item['attachments'][0]['type']);
+		self::assertSame('https://archive.org/download/abc/format=h.264', $item['attachments'][0]['url']);
+		self::assertSame('video/mp4', $item['attachments'][0]['mimetype']);
+		self::assertSame('https://archive.org/download/abc/format=Thumbnail', $item['attachments'][0]['preview']);
 	}
 }
