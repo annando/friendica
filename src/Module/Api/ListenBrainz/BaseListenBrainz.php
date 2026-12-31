@@ -107,7 +107,7 @@ abstract class BaseListenBrainz extends BaseModule
 				'duration_ms'    => $track['length'],
 				'recording_mbid' => $track['musicbrainz-id'],
 				'recording_msid' => $this->getRecordingMsid($track['hash']),
-			], fn ($value) => $value !== null),
+			], fn ($value): bool => $value !== null),
 		];
 
 		$mapping = array_filter(['recording_mbid' => $track['musicbrainz-id']]) + $this->getCoverIds($track['album-image']);

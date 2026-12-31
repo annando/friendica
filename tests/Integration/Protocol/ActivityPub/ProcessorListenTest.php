@@ -390,9 +390,8 @@ class ProcessorListenTest extends FixtureTestCase
 
 	public function testEmbeddedTrackWithoutAlbumIsStored(): void
 	{
-		$track = $this->friendicaListen($this->createContact('friendica.example'))['track'];
-		unset($track['fw:album'], $track['as:duration']);
-		$activity = $this->friendicaListen($this->createContact('friendica.example'), $track);
+		$activity = $this->friendicaListen($this->createContact('friendica.example'));
+		unset($activity['track']['fw:album'], $activity['track']['as:duration']);
 
 		Processor::processListen($activity);
 

@@ -66,7 +66,7 @@ class UserListens extends BaseListenBrainz
 			'latest_listen_ts' => $timespan['latest'] !== null ? $this->getTimestamp($timespan['latest']) : null,
 			'oldest_listen_ts' => $timespan['oldest'] !== null ? $this->getTimestamp($timespan['oldest']) : null,
 			'user_id'          => $owner['nickname'],
-			'listens'          => array_map(fn (array $listen) => [
+			'listens'          => array_map(fn (array $listen): array => [
 				'inserted_at'    => $this->getTimestamp($listen['received']),
 				'listened_at'    => $this->getTimestamp($listen['created']),
 				'user_name'      => $owner['nickname'],

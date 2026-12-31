@@ -225,13 +225,13 @@ class Listen
 				FROM `listen` INNER JOIN `listen-track` ON `listen-track`.`id` = `listen`.`track-id`
 				LEFT JOIN `track` ON `track`.`id` = `listen-track`.`track-id`
 				WHERE " . $this->getStatisticCondition($type) . "
-				GROUP BY " . implode(', ', $fields) . " ORDER BY `count` DESC, " . implode(', ', $fields) . " LIMIT ?, ?",
+				GROUP BY " . implode(', ', $fields) . " ORDER BY `count` DESC, " . implode(', ', $fields) . " LIMIT ? OFFSET ?",
 			CoverArt::RELEASE_URL . '%',
 			$authorId,
 			$from,
 			$to,
-			$start,
 			$limit,
+			$start,
 		);
 
 		$top = [];

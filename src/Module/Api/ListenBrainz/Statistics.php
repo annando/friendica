@@ -73,12 +73,12 @@ class Statistics extends BaseListenBrainz
 		$fromDate    = DateTimeFormat::utc('@' . $from->getTimestamp());
 		$toDate      = DateTimeFormat::utc('@' . $to->getTimestamp());
 
-		$entries = array_map(fn (array $entry) => array_filter([
+		$entries = array_map(fn (array $entry): array => array_filter([
 			'artist_name'  => $entry['artist'],
 			'release_name' => $entry['album'] ?: null,
 			'track_name'   => $entry['title'],
 			'listen_count' => $entry['count'],
-		] + ($type !== StatisticType::Artists ? $this->getCoverIds($entry['album-image']) : []), fn ($value) => $value !== null), $this->listenRepository->getTop($authorId, $type, $fromDate, $toDate, $offset, $count));
+		] + ($type !== StatisticType::Artists ? $this->getCoverIds($entry['album-image']) : []), fn ($value): bool => $value !== null), $this->listenRepository->getTop($authorId, $type, $fromDate, $toDate, $offset, $count));
 
 		$this->earlyJsonExit(['payload' => [
 			$type->value                                   => $entries,
