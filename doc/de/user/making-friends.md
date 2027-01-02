@@ -44,6 +44,9 @@ Wenn du z.B. "bob" auf quitter.se (eine GNU Social-Seite) kennst, dann kannst du
 Tatsächlich kannst du jedem und jeder Website folgen, der/die einen Syndication-Feed (RSS/Atom etc.) zur Verfügung stellt.
 Wenn wir einen Informationsstrom und einen Namen dazu finden, können wir auch versuchen, uns damit zu verbinden.
 
+Feeds werden nach der Website gruppiert, auf die alle ihre Einträge verweisen.
+Verweisen die Einträge auf unterschiedliche Websites, wird stattdessen der Server verwendet, der den Feed bereitstellt.
+
 Friendica importiert nur die neuesten Einträge eines Feeds.
 Viele Feeds, vor allem die von Podcasts, enthalten auch ältere Einträge.
 Um sie zu importieren, öffne den Kontakt und wähle im Aktionsmenü "Fetch all posts".

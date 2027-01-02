@@ -60,7 +60,7 @@ class VideoManager
 	 *
 	 * @param int $uid User id
 	 *
-	 * @return array{url: string, addr: string, alias: string, name: string, id: int, pid: int, micro: ?string, thumb: ?string, network: string, about: string, gsid: ?int}[]
+	 * @return array{url: string, addr: string, alias: string, name: string, id: int, pid: int, micro: ?string, thumb: ?string, network: string, about: string, gsid: ?int, host: string}[]
 	 * @throws \Exception
 	 */
 	public function getList(int $uid): array
@@ -99,7 +99,7 @@ class VideoManager
 			return $contacts;
 		}
 
-		return array_values(array_filter($contacts, fn (array $contact): bool => strcasecmp(parse_url((string) $contact['url'], PHP_URL_HOST) ?: '', $host) === 0));
+		return array_values(array_filter($contacts, fn (array $contact): bool => strcasecmp($contact['host'], $host) === 0));
 	}
 
 	/**
@@ -409,10 +409,13 @@ class VideoManager
 	{
 		$stats = $this->getChannelStats($uid, [$contact['id']])[$contact['id']] ?? ['videos' => 0, 'new' => 0];
 
+		// Feeds can have a different avatar for every user, so the same one is used as in the list of the channels
+		$channel = array_column($this->getList($uid), null, 'pid')[$contact['id']] ?? $contact;
+
 		return [
 			'title'         => $contact['name'],
 			'profile'       => $this->ownerLink->getContactPageLink($contact['id']),
-			'thumb'         => Contact::getThumb($contact),
+			'thumb'         => Contact::getThumb($channel),
 			'about'         => $this->renderedContent->convert($contact['uri-id'], $contact['about'], BBCode::EXTERNAL),
 			'readonly'      => !$this->isSubscribed($uid, $contact['id']),
 			'threads_label' => $this->l10n->t('Videos'),

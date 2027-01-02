@@ -3275,9 +3275,20 @@ class Contact
 			$update = true;
 		}
 
+		// Feeds without any picture get the one of the website that they are assigned to. Existing pictures are never replaced by it.
+		if (($ret['network'] == Protocol::FEED) && !empty($ret['baseurl']) && str_contains($ret['photo'] ?? '', self::DEFAULT_AVATAR_PHOTO)
+			&& (empty($contact['photo']) || str_contains($contact['photo'], self::DEFAULT_AVATAR_PHOTO))) {
+			$ret['photo'] = Probe::getWebsiteAvatar($ret['baseurl']) ?: $ret['photo'];
+			DI::logger()->debug('Fetched feed avatar from the website', ['id' => $id, 'baseurl' => $ret['baseurl'], 'photo' => $ret['photo']]);
+		}
+
 		// The avatar of a feed can be set manually, it is only kept when neither the feed nor its linked page provide a picture
 		if (!empty($ret['photo']) && (($ret['network'] != Protocol::FEED) || !str_contains($ret['photo'], self::DEFAULT_AVATAR_PHOTO))) {
 			self::updateAvatar($id, $ret['photo'], $update);
+		}
+
+		if (($uid == 0) && ($ret['network'] == Protocol::FEED)) {
+			self::addMissingFeedAvatars($id, $contact['url']);
 		}
 
 		if (!$update) {
@@ -3326,6 +3337,32 @@ class Contact
 
 		self::updatePublicFromProbeArray($uid, $probed);
 		return true;
+	}
+
+	/**
+	 * The avatars of feeds are stored separately for every user, since they can be set manually.
+	 * User contacts that don't have got a picture yet get the one of the public contact.
+	 *
+	 * @param int    $id  Id of the public contact
+	 * @param string $url URL of the feed
+	 * @return void
+	 */
+	private static function addMissingFeedAvatars(int $id, string $url)
+	{
+		$avatar = DBA::selectFirst('contact', ['avatar'], ['id' => $id])['avatar'] ?? '';
+		if (empty($avatar) || str_contains($avatar, self::DEFAULT_AVATAR_PHOTO)) {
+			return;
+		}
+
+		$contacts = DBA::selectToArray('contact', ['id', 'avatar'], ["`nurl` = ? AND `network` = ? AND `uid` != ? AND NOT `deleted`", Strings::normaliseLink($url), Protocol::FEED, 0]);
+		foreach ($contacts as $contact) {
+			if (empty($contact['avatar']) || str_contains($contact['avatar'], self::DEFAULT_AVATAR_PHOTO)) {
+				DI::logger()->debug('Use the avatar of the public contact', ['id' => $contact['id'], 'public' => $id, 'avatar' => $avatar]);
+				self::updateAvatar($contact['id'], $avatar);
+				// The date is part of the avatar link, otherwise browsers would keep the cached placeholder
+				self::update(['updated' => DateTimeFormat::utcNow()], ['id' => $contact['id']]);
+			}
+		}
 	}
 
 	/**

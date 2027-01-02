@@ -117,7 +117,7 @@ class Feeds extends BaseModule
 		$single = [];
 		if ($filterHost !== '') {
 			$contact = reset($contacts);
-			$single  = $this->groupManager->getServerDescription($this->groupManager->getServers([$contact['gsid']])[$contact['gsid']] ?? [], parse_url((string) $contact['url'], PHP_URL_HOST) ?: $filterHost);
+			$single  = $this->groupManager->getServerDescription($this->groupManager->getServers([$contact['gsid']])[$contact['gsid']] ?? [], $contact['host'] ?: $filterHost);
 		}
 
 		if ($single) {
@@ -170,15 +170,14 @@ class Feeds extends BaseModule
 		$threads = $this->feedManager->getLatestPostIds($uid, array_keys($stats));
 		$latest  = $this->postPresenter->getPosts($uid, array_values($threads), $backLink);
 
-		$feedHosts = array_map(fn (array $contact): string => parse_url((string) $contact['url'], PHP_URL_HOST) ?: '', $contacts);
-		$hosts     = array_count_values($feedHosts);
+		$hosts = array_count_values(array_column($contacts, 'host'));
 
 		$servers = [];
 		$others  = [];
 		$infos   = $this->groupManager->getServers(array_column($contacts, 'gsid'));
-		foreach ($contacts as $key => $contact) {
+		foreach ($contacts as $contact) {
 			$pid  = $contact['pid'];
-			$host = $feedHosts[$key];
+			$host = $contact['host'];
 
 			$feed = [
 				'link'     => $this->feedManager->getLink($contact),

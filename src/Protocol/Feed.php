@@ -444,10 +444,11 @@ class Feed
 	/**
 	 * Fetch the preview image of a page, the icon of the page is the fallback
 	 *
-	 * @param string $url URL of the page
+	 * @param string $url        URL of the page
+	 * @param bool   $preferIcon Use the preview image only when there is no usable icon. The preview image of a landing page is often just a banner.
 	 * @return string Image URL or an empty string when there is no usable image
 	 */
-	private static function getPageAvatar(string $url): string
+	public static function getPageAvatar(string $url, bool $preferIcon = false): string
 	{
 		try {
 			$page = ParseUrl::getSiteinfoCached($url);
@@ -458,15 +459,16 @@ class Feed
 		}
 
 		// Only images that can be decoded have got a blurhash
-		if (!empty($page['images'][0]['blurhash'])) {
-			return $page['images'][0]['src'];
+		$image = !empty($page['images'][0]['blurhash']) ? $page['images'][0]['src'] : '';
+		if (($image !== '') && !$preferIcon) {
+			return $image;
 		}
 
 		// Small favicons look bad as an avatar, the limit is the same as for the preview images
 		$icon = $page['icon'] ?? '';
 		$info = Images::getInfoFromURLCached($icon);
 
-		return !empty($info['blurhash']) && ($info[0] > 50) && ($info[1] > 50) ? $icon : '';
+		return !empty($info['blurhash']) && ($info[0] > 50) && ($info[1] > 50) ? $icon : $image;
 	}
 
 	private static function getTitleFromItemOrEntry(array $item, DOMXPath $xpath, string $atomns, ?DOMNode $entry): string

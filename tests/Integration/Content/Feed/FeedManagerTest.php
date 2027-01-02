@@ -56,6 +56,18 @@ class FeedManagerTest extends FixtureTestCase
 		self::assertTrue($this->isUnseen(1501));
 	}
 
+	public function testFeedsAreFilteredByTheHostOfTheirServer(): void
+	{
+		DI::dba()->update('contact', ['baseurl' => 'https://www.news.example'], ['id' => 3901]);
+		$manager = $this->dice->create(FeedManager::class);
+
+		self::assertSame([3901], array_map(intval(...), array_column($manager->getListByHost(self::UID, 'www.news.example'), 'pid')));
+		self::assertSame([], $manager->getListByHost(self::UID, 'news.example'));
+
+		// Without a server the host of the feed is used
+		self::assertSame([3903], array_map(intval(...), array_column($manager->getListByHost(self::UID, 'audio.example'), 'pid')));
+	}
+
 	public function testNewPostsAreCountedPerFeed(): void
 	{
 		$stats = $this->dice->create(FeedManager::class)->getFeedStats(self::UID, [3901, 3903]);

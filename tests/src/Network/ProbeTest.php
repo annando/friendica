@@ -143,6 +143,24 @@ class ProbeTest extends MockedTestCase
 		self::assertEquals('https://example.org/feeds/videos.xml', Probe::getFeedLink('https://example.org/channel', $body));
 	}
 
+	public static function dataFeedBaseUrl(): array
+	{
+		return [
+			'common host'        => ['https://www.example.org', ['https://www.example.org/1', 'https://WWW.example.org/2']],
+			'different hosts'    => ['', ['https://www.example.org/1', 'https://example.com/2', 'https://www.example.org/3']],
+			'entry without link' => ['https://www.example.org', ['https://www.example.org/1', '', 'https://www.example.org/2']],
+			'no web link'        => ['https://www.example.org', ['urn:uuid:1', 'https://www.example.org/2']],
+			'only empty links'   => ['', ['', '']],
+			'no entries'         => ['', []],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('dataFeedBaseUrl')]
+	public function testGetFeedBaseUrl(string $expected, array $links): void
+	{
+		self::assertSame($expected, Probe::getFeedBaseUrl(array_map(fn (string $link): array => ['plink' => $link], $links)));
+	}
+
 	public static function dataCleanUri(): array
 	{
 		return [

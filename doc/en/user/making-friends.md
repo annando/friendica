@@ -78,6 +78,9 @@ To subscribe to a mailing list, enter the email in following example format "mai
 You can "follow" almost anybody or any website that produces a syndication feed (RSS/Atom,etc.).
 If we can find an information stream and a name to attach to the contact, we'll try to connect with them.
 
+Feeds are grouped by the website that all of their entries link to.
+When the entries link to different websites, the server that provides the feed is used instead.
+
 Friendica only imports the latest entries of a feed.
 Many feeds, especially those of podcasts, contain older entries as well.
 To import them, open the contact and select "Fetch all posts" in the actions menu.

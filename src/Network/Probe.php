@@ -303,12 +303,16 @@ class Probe
 			$data['baseurl'] = $baseurl;
 		}
 
-		// Feeds on servers without Webfinger are assigned to the host of the feed, so that the server name and description can be displayed
+		// Feeds without a common host of their entries are assigned to the host of the feed, so that the server name and description can be displayed
 		if (empty($data['baseurl']) && ($data['network'] == Protocol::FEED)) {
 			$data['baseurl'] = $baseurl;
 		}
 
 		if (!empty($data['baseurl']) && empty($data['gsid'])) {
+			// Ordinary websites are only accepted as a server when a contact uses them. A new feed isn't stored yet, so the network has to be provided.
+			if (($data['network'] == Protocol::FEED) && !GServer::getID($data['baseurl'], true)) {
+				GServer::check($data['baseurl'], Protocol::FEED);
+			}
 			$data['gsid'] = GServer::getRealID($data['baseurl']);
 		}
 
@@ -1346,6 +1350,14 @@ class Probe
 			$data['alias'] = $feed_data['header']['author-id'];
 		}
 
+		// Many publishers serve their feeds from a separate host, the feed is then assigned to the website that its entries link to.
+		// Links to the own server are ignored, since a contact with the own server as its base would be treated as a local one.
+		$baseurl = self::getFeedBaseUrl($feed_data['items']);
+		if (($baseurl !== '') && !self::ownHost($baseurl) && !self::ownHost($url)) {
+			DI::logger()->debug('Feed is assigned to the host of its entries', ['url' => $url, 'baseurl' => $baseurl]);
+			$data['baseurl'] = $baseurl;
+		}
+
 		$data['url']        = $url;
 		$data['poll']       = $url;
 		$data['media-type'] = $feed_data['media-type'] ?? null;
@@ -1353,6 +1365,47 @@ class Probe
 		$data['network'] = Protocol::FEED;
 
 		return $data;
+	}
+
+	/**
+	 * Get the base URL of the website that all entries of a feed link to
+	 *
+	 * @param array $items Entries of the feed, entries without a link are ignored
+	 *
+	 * @return string Base URL, empty if the entries link to different hosts or if there are no links
+	 */
+	public static function getFeedBaseUrl(array $items): string
+	{
+		$baseurl = '';
+		$host    = '';
+		foreach ($items as $item) {
+			if (!Network::isValidHttpUrl($item['plink'])) {
+				continue;
+			}
+
+			$parts     = parse_url($item['plink']);
+			$item_host = strtolower($parts['host']);
+			if (($host !== '') && ($item_host !== $host)) {
+				return '';
+			}
+
+			$host    = $item_host;
+			$baseurl = $parts['scheme'] . '://' . $host;
+		}
+
+		return $baseurl;
+	}
+
+	/**
+	 * Get a picture of a website that can be used as an avatar, preferably its icon
+	 *
+	 * @param string $baseurl Base URL of the website
+	 *
+	 * @return string Image URL or an empty string when there is no usable image
+	 */
+	public static function getWebsiteAvatar(string $baseurl): string
+	{
+		return Feed::getPageAvatar($baseurl, true);
 	}
 
 	/**

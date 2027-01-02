@@ -121,7 +121,7 @@ class Videos extends BaseModule
 			// The channels are already sorted by their newest video, so the servers are sorted by the newest video of their channels as well
 			foreach ($contacts as $contact) {
 				$pid  = $contact['pid'];
-				$host = parse_url((string) $contact['url'], PHP_URL_HOST) ?: '';
+				$host = $contact['host'];
 
 				$channels[$host] ??= array_merge($this->groupManager->getServerDescription($servers[$contact['gsid']] ?? [], $host), [
 					'gsid'     => $contact['gsid'],
@@ -142,7 +142,7 @@ class Videos extends BaseModule
 
 		if ($filterHost !== '') {
 			$contact = reset($contacts);
-			$single  = $this->groupManager->getServerDescription($servers[$contact['gsid']] ?? [], parse_url((string) $contact['url'], PHP_URL_HOST) ?: $filterHost);
+			$single  = $this->groupManager->getServerDescription($servers[$contact['gsid']] ?? [], $contact['host'] ?: $filterHost);
 
 			$single['gsid'] = $contact['gsid'];
 

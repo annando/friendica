@@ -21,7 +21,7 @@ use Friendica\Model\Item;
  */
 class ContactByType
 {
-	private const FIELDS = ['id', 'pid', 'url', 'addr', 'alias', 'name', 'micro', 'thumb', 'avatar', 'network', 'uid', 'about', 'gsid'];
+	private const FIELDS = ['id', 'pid', 'url', 'addr', 'alias', 'name', 'micro', 'thumb', 'avatar', 'network', 'uid', 'about', 'baseurl', 'gsid'];
 
 	// Platforms whose contacts aren't shown when no platforms are given
 	private const EXCLUDED_PLATFORMS = [...GServer::VIDEO_PLATFORMS, 'wordpress'];
@@ -36,7 +36,7 @@ class ContactByType
 	 *
 	 * @param int[]|null $mediaTypes Only contacts that publish these media types, null for all contacts except the ones on video and blog platforms
 	 *
-	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, micro: string, thumb: string, network: string, about: string, addr: string, gsid: int|null}>
+	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, micro: string, thumb: string, network: string, about: string, addr: string, gsid: int|null, host: string}>
 	 * @throws \Exception
 	 */
 	public function selectForUser(int $uid, array $contactTypes, bool $lastItem, bool $showHidden = true, bool $showPrivate = false, ?array $mediaTypes = null): array
@@ -77,7 +77,7 @@ class ContactByType
 	/**
 	 * @param array $contact Row of the account-user-view
 	 *
-	 * @return array{url: string, alias: string, name: string, id: int, pid: int, micro: string, thumb: string, network: string, about: string, addr: string, gsid: int|null}
+	 * @return array{url: string, alias: string, name: string, id: int, pid: int, micro: string, thumb: string, network: string, about: string, addr: string, gsid: int|null, host: string}
 	 */
 	private function format(array $contact): array
 	{
@@ -93,7 +93,21 @@ class ContactByType
 			'network' => $contact['network'],
 			'about'   => $contact['about'] ?? '',
 			'gsid'    => $contact['gsid'],
+			'host'    => $this->getHost($contact),
 		];
+	}
+
+	/**
+	 * Fetches the host name of the server that the contact is displayed on.
+	 * Feeds can be served from a different host than the website they belong to, so the host of their server is used.
+	 *
+	 * @param array $contact Row of the account-user-view
+	 */
+	private function getHost(array $contact): string
+	{
+		$host = $contact['network'] === Protocol::FEED ? parse_url((string) $contact['baseurl'], PHP_URL_HOST) : '';
+
+		return $host ?: parse_url((string) $contact['url'], PHP_URL_HOST) ?: '';
 	}
 
 	/**
@@ -104,7 +118,7 @@ class ContactByType
 	 * @param int  $uid    User id
 	 * @param bool $videos Only the feeds that publish videos when true, only the other feeds when false
 	 *
-	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, uri-id: int, micro: string, thumb: string, updated: string, network: string, about: string, addr: string, gsid: int|null}>
+	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, uri-id: int, micro: string, thumb: string, updated: string, network: string, about: string, addr: string, gsid: int|null, host: string}>
 	 * @throws \Exception
 	 */
 	public function selectFeedsForUser(int $uid, bool $videos): array
@@ -147,7 +161,7 @@ class ContactByType
 	 * @param int[]    $contactTypes Contact types
 	 * @param int[]    $mediaTypes   Media types that the contacts publish
 	 *
-	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, micro: string, thumb: string, network: string, about: string, addr: string, gsid: int|null}>
+	 * @return array<int, array{url: string, alias: string, name: string, id: int, pid: int, micro: string, thumb: string, network: string, about: string, addr: string, gsid: int|null, host: string}>
 	 * @throws \Exception
 	 */
 	public function selectPublicForUser(int $uid, array $ids, array $contactTypes, array $mediaTypes): array
@@ -165,7 +179,7 @@ class ContactByType
 			'deleted'      => false,
 		], ["NOT `id` IN (SELECT `cid` FROM `user-contact` WHERE `uid` = ? AND (`blocked` OR `ignored`))", $uid]);
 
-		$fields   = ['id', 'url', 'addr', 'alias', 'name', 'micro', 'thumb', 'avatar', 'network', 'about', 'gsid'];
+		$fields   = ['id', 'url', 'addr', 'alias', 'name', 'micro', 'thumb', 'avatar', 'network', 'about', 'baseurl', 'gsid'];
 		$contacts = $this->database->selectToArray('account-view', $fields, $condition, ['order' => ['last-item' => true]]);
 
 		return array_map(fn (array $contact): array => $this->format(array_merge($contact, ['pid' => $contact['id']])), $contacts);

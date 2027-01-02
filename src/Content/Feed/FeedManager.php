@@ -36,7 +36,7 @@ class FeedManager
 	 *
 	 * @param int $uid User id
 	 *
-	 * @return array{url: string, addr: string, alias: string, name: string, id: int, pid: int, uri-id: int, micro: ?string, thumb: ?string, updated: string, network: string, about: string, gsid: ?int}[]
+	 * @return array{url: string, addr: string, alias: string, name: string, id: int, pid: int, uri-id: int, micro: ?string, thumb: ?string, updated: string, network: string, about: string, gsid: ?int, host: string}[]
 	 * @throws \Exception
 	 */
 	public function getList(int $uid): array
@@ -76,7 +76,7 @@ class FeedManager
 			return $contacts;
 		}
 
-		return array_values(array_filter($contacts, fn (array $contact): bool => strcasecmp(parse_url((string) $contact['url'], PHP_URL_HOST) ?: '', $host) === 0));
+		return array_values(array_filter($contacts, fn (array $contact): bool => strcasecmp($contact['host'], $host) === 0));
 	}
 
 	/**
