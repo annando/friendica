@@ -661,6 +661,16 @@ return [
 		// Minimum for this config value is 1. Maximum is 64 as the resulting profile URL mustn't be longer than 255 chars.
 		'username_max_length' => 48,
 
+		// video_players (Array)
+		// Array of players for video pages that don't provide their player themselves.
+		// The key is a regular expression for the link of the page, the value is the link of the player.
+		// Named groups of the regular expression can be used as placeholders, e.g. (?<id>\w+) and {id}.
+		// The player is only used when its link can be fetched.
+		'video_players' => [
+			'~^https?://(?:www\.)?ardmediathek\.de/video/(?:[^?#]+/)?(?<id>Y3JpZ[\w-]+)/?(?:[?#]|$)~' => 'https://www.ardmediathek.de/embed/{id}',
+			'~^https?://(?:www\.)?3sat\.de/(?:[\w-]+/){2,}(?<id>[\w-]+)\.html(?:[?#]|$)~'             => 'https://ngp.3sat.de/miniplayer/embed/3sat/?mediaID={id}',
+		],
+
 		// videojs (Boolean)
 		// Experimental: Use Video.js as videoplayer. Since there are known issues, enabling is not recommended.
 		'videojs' => false,

@@ -54,6 +54,12 @@ class ParseUrl
 	private const MAX_PAGE_SIZE = 5000000;
 
 	/**
+	 * Size of a player when the page doesn't provide it, only the ratio is relevant
+	 */
+	private const DEFAULT_PLAYER_WIDTH  = 1280;
+	private const DEFAULT_PLAYER_HEIGHT = 720;
+
+	/**
 	 * Fetch the content type of the given url
 	 *
 	 * Performs a HEAD (fallback to GET) and returns the detected
@@ -571,6 +577,8 @@ class ParseUrl
 
 		$siteinfo = self::checkMedia($url, $siteinfo);
 
+		$siteinfo = self::findPlayer($siteinfo, $xpath, $url, $curlResult->getRedirectUrl(), $count);
+
 		if (!empty($siteinfo['text']) && mb_strlen((string) $siteinfo['text']) > self::MAX_DESC_COUNT) {
 			$siteinfo['text'] = mb_substr((string) $siteinfo['text'], 0, self::MAX_DESC_COUNT) . '…';
 
@@ -867,6 +875,188 @@ class ParseUrl
 				unset($siteinfo[$element]);
 			}
 		}
+		return $siteinfo;
+	}
+
+	/**
+	 * Look for a player when the page doesn't provide it in the meta data
+	 *
+	 * @param array    $siteinfo
+	 * @param DOMXPath $xpath
+	 * @param string   $url
+	 * @param string   $redirect_url Target of the redirects, empty when there had been none
+	 * @param int      $count        Internal counter of getSiteinfo, only the first page is allowed to fetch its main page
+	 * @return array
+	 */
+	private static function findPlayer(array $siteinfo, DOMXPath $xpath, string $url, string $redirect_url, int $count): array
+	{
+		$page_url = $redirect_url ?: $url;
+		$siteinfo = self::setPlayerFromVideo($siteinfo, $page_url);
+		$siteinfo = self::setPlayerFromConfig($siteinfo, $page_url);
+
+		if ($count > 1) {
+			return $siteinfo;
+		}
+
+		return self::setPlayerFromCanonicalPage($siteinfo, $xpath, $page_url);
+	}
+
+	/**
+	 * Use the "embedUrl" of the JSON-LD data as player when the page is a video page without any other player.
+	 * Other pages (e.g. articles) can contain videos as well, they are displayed as a link.
+	 *
+	 * @param array  $siteinfo
+	 * @param string $page_url Link of the page after possible redirects
+	 * @return array
+	 */
+	private static function setPlayerFromVideo(array $siteinfo, string $page_url): array
+	{
+		if (isset($siteinfo['player']['embed']) || isset($siteinfo['embed']['html'])) {
+			return $siteinfo;
+		}
+
+		if (count($siteinfo['video'] ?? []) !== 1 || !isset($siteinfo['video'][0]['embed'])) {
+			return $siteinfo;
+		}
+
+		$video = $siteinfo['video'][0];
+
+		// Some pages (e.g. NRK) provide the link to themselves instead of a player
+		if (Strings::compareLink($video['embed'], $page_url) || !self::isVideoPage($siteinfo, $page_url)) {
+			return $siteinfo;
+		}
+
+		return self::setVideoPlayer($siteinfo, self::resolvePlayerUrl($video['embed']), (int) ($video['width'] ?? 0), (int) ($video['height'] ?? 0));
+	}
+
+	/**
+	 * Use the player from the config value "video_players" for pages that don't provide their player.
+	 * Players that don't answer successfully are ignored, e.g. the ARD locks the player when a video must not be embedded.
+	 *
+	 * @param array  $siteinfo
+	 * @param string $page_url Link of the page after possible redirects
+	 * @return array
+	 */
+	private static function setPlayerFromConfig(array $siteinfo, string $page_url): array
+	{
+		if (isset($siteinfo['player']['embed']) || isset($siteinfo['embed']['html'])) {
+			return $siteinfo;
+		}
+
+		foreach (DI::config()->get('system', 'video_players', []) as $pattern => $player) {
+			if (!preg_match($pattern, $page_url, $matches)) {
+				continue;
+			}
+
+			foreach ($matches as $name => $value) {
+				$player = str_replace('{' . $name . '}', $value, $player);
+			}
+
+			if ((self::getContentType($player)[0] ?? '') === 'text') {
+				return self::setVideoPlayer($siteinfo, $player);
+			}
+
+			DI::logger()->debug('Player can not be used', ['url' => $page_url, 'player' => $player]);
+		}
+
+		return $siteinfo;
+	}
+
+	/**
+	 * Some pages (e.g. the playback pages of the ZDF) only link to the main page of the video, which contains the player.
+	 *
+	 * @param array    $siteinfo
+	 * @param DOMXPath $xpath
+	 * @param string   $page_url Link of the page after possible redirects
+	 * @return array
+	 */
+	private static function setPlayerFromCanonicalPage(array $siteinfo, DOMXPath $xpath, string $page_url): array
+	{
+		if (isset($siteinfo['player']['embed']) || isset($siteinfo['embed']['html'])) {
+			return $siteinfo;
+		}
+
+		$canonical = trim((string) $xpath->evaluate("string(//link[@rel='canonical']/@href)"));
+		if ($canonical === '') {
+			return $siteinfo;
+		}
+
+		// Links that only differ in their parameters lead to the same page
+		$canonical = self::completeUrl($canonical, $page_url);
+		if (parse_url($canonical, PHP_URL_HOST) !== parse_url($page_url, PHP_URL_HOST)
+			|| rtrim((string) parse_url($canonical, PHP_URL_PATH), '/') === rtrim((string) parse_url($page_url, PHP_URL_PATH), '/')) {
+			return $siteinfo;
+		}
+
+		$data = self::getSiteinfo($canonical, '', 2, false);
+		if (!isset($data['player']['embed'])) {
+			return $siteinfo;
+		}
+
+		return array_merge($siteinfo, array_intersect_key($data, array_flip(['player', 'embed', 'pagetype'])));
+	}
+
+	/**
+	 * Check if the page is about a single video. Some pages (e.g. ZDF) use the page type "article",
+	 * but the link of their video is the link of the page.
+	 *
+	 * @param array  $siteinfo
+	 * @param string $page_url Link of the page after possible redirects
+	 * @return bool
+	 */
+	private static function isVideoPage(array $siteinfo, string $page_url): bool
+	{
+		if (explode('.', $siteinfo['pagetype'] ?? '')[0] === 'video') {
+			return true;
+		}
+
+		if (array_intersect(['Article', 'BackgroundNewsArticle', 'NewsArticle'], $siteinfo['schematypes'] ?? []) !== []) {
+			return false;
+		}
+
+		return Strings::compareLink($siteinfo['video'][0]['url'] ?? '', $page_url);
+	}
+
+	/**
+	 * Browsers block a player when one of its redirects is unencrypted (e.g. ZDF), so the target of the redirects is used.
+	 *
+	 * @param string $url
+	 * @return string
+	 */
+	private static function resolvePlayerUrl(string $url): string
+	{
+		try {
+			$curlResult = DI::httpClient()->head($url, [HttpClientOptions::REQUEST => HttpClientRequest::CONTENTTYPE]);
+		} catch (\Exception $e) {
+			DI::logger()->debug('Got exception', ['url' => $url, 'message' => $e->getMessage()]);
+			return $url;
+		}
+
+		return $curlResult->isSuccess() ? ($curlResult->getRedirectUrl() ?: $url) : $url;
+	}
+
+	/**
+	 * Set the player of a video page. The size is needed to display the player, most pages don't provide it.
+	 *
+	 * @param array  $siteinfo
+	 * @param string $embed
+	 * @param int    $width
+	 * @param int    $height
+	 * @return array
+	 */
+	private static function setVideoPlayer(array $siteinfo, string $embed, int $width = 0, int $height = 0): array
+	{
+		if ($width <= 0 || $height <= 0) {
+			$width  = self::DEFAULT_PLAYER_WIDTH;
+			$height = self::DEFAULT_PLAYER_HEIGHT;
+		}
+
+		$siteinfo['player'] = ['embed' => $embed, 'width' => $width, 'height' => $height];
+
+		if (explode('.', $siteinfo['pagetype'] ?? '')[0] !== 'video') {
+			$siteinfo['pagetype'] = 'video';
+		}
+
 		return $siteinfo;
 	}
 
