@@ -10,6 +10,7 @@ namespace Friendica\Object;
 use Exception;
 use FFMpeg\Coordinate\TimeCode;
 use FFMpeg\FFMpeg;
+use FFMpeg\Media\Video;
 use Friendica\Core\Cache\Enum\Duration;
 use Friendica\Core\System;
 use Friendica\DI;
@@ -26,6 +27,9 @@ use kornrunner\Blurhash\Blurhash;
  */
 class Image implements \Stringable
 {
+	/** @var int Position of the preview image of a video in percent of its duration */
+	private const VIDEO_PREVIEW_POSITION = 10;
+
 	/** @var GdImage|Imagick */
 	private $image;
 
@@ -1007,7 +1011,7 @@ class Image implements \Stringable
 	 */
 	private function getPreviewImageForVideoUrlCached(string $url): string
 	{
-		$cacheKey = 'getPreviewImageForVideoUrl:' . sha1($url);
+		$cacheKey = 'getPreviewImageForVideoUrl:' . self::VIDEO_PREVIEW_POSITION . ':' . sha1($url);
 
 		$preview = DI::cache()->get($cacheKey);
 
@@ -1028,6 +1032,8 @@ class Image implements \Stringable
 	/**
 	 * Create a preview image for the provided video URL using ffmpeg
 	 *
+	 * Videos often start with a black picture or a logo, so the image is taken from a later position.
+	 *
 	 * @param string $url Video URL
 	 * @return string binary image data or empty string
 	 */
@@ -1039,22 +1045,49 @@ class Image implements \Stringable
 
 		try {
 			$ffmpeg = FFMpeg::create();
-			/** @var \FFMpeg\Media\Video $video */
+			/** @var Video $video */
 			$video = $ffmpeg->open($url);
-			$frame = $video->frame(TimeCode::fromSeconds(0));
 
-			$tempfile = tempnam(System::getTempPath(), 'videopreview-');
-			$frame->save($tempfile);
-			$preview = file_get_contents($tempfile);
-			unlink($tempfile);
+			// The duration is unknown for some videos, then the first frame is used
+			$position = (int) ((float) $video->getFormat()->get('duration') * self::VIDEO_PREVIEW_POSITION / 100);
+
+			$preview = $this->getVideoFrame($video, $position);
+			if (!$preview && ($position > 0)) {
+				$position = 0;
+				$preview  = $this->getVideoFrame($video, $position);
+			}
 			$runtime = number_format(microtime(true) - $timestamp, 3);
-			DI::logger()->debug('Created video preview', ['runtime' => $runtime, 'url' => $url]);
+			DI::logger()->debug('Created video preview', ['runtime' => $runtime, 'url' => $url, 'position' => $position, 'success' => (bool) $preview]);
 		} catch (\Throwable $th) {
 			$runtime = number_format(microtime(true) - $timestamp, 3);
 			DI::logger()->notice('Got exception', ['runtime' => $runtime, 'url' => $url, 'code' => $th->getCode(), 'message' => $th->getMessage()]);
 		}
 
 		return $preview;
+	}
+
+	/**
+	 * Fetch a single frame of a video
+	 *
+	 * @param Video $video    Opened video
+	 * @param int   $position Position in seconds
+	 * @return string binary image data or empty string
+	 */
+	private function getVideoFrame(Video $video, int $position): string
+	{
+		$tempfile = tempnam(System::getTempPath(), 'videopreview-');
+
+		try {
+			$video->frame(TimeCode::fromSeconds($position))->save($tempfile);
+			return (string) file_get_contents($tempfile);
+		} catch (\Throwable $th) {
+			DI::logger()->notice('Could not fetch video frame', ['position' => $position, 'code' => $th->getCode(), 'message' => $th->getMessage()]);
+			return '';
+		} finally {
+			if (file_exists($tempfile)) {
+				unlink($tempfile);
+			}
+		}
 	}
 
 	/**

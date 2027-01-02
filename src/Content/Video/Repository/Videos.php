@@ -12,6 +12,7 @@ namespace Friendica\Content\Video\Repository;
 use Friendica\Content\Contact\Repository\OwnerThreads;
 use Friendica\Content\Post\Entity\PostMedia;
 use Friendica\Content\Video\FetchState;
+use Friendica\Core\Config\Capability\IManageConfigValues;
 use Friendica\Database\Database;
 use Friendica\Database\DBA;
 use Friendica\Model\Item;
@@ -25,6 +26,7 @@ class Videos
 	public function __construct(
 		private readonly Database $database,
 		private readonly OwnerThreads $threads,
+		private readonly IManageConfigValues $config,
 	) {}
 
 	/**
@@ -238,6 +240,8 @@ class Videos
 	/**
 	 * Fetches the media with a preview picture of the given videos, preferring the video itself over a link preview
 	 *
+	 * Videos without any preview picture are used as well when a still image can be created from them.
+	 *
 	 * @param int[] $uriIds Uri-ids of the videos
 	 *
 	 * @return array<int, array{id: int, url: string}> Id and url of the post-media entry keyed by the uri-id of the video
@@ -253,6 +257,18 @@ class Videos
 			if (!isset($previews[$media['uri-id']]) || ((int) $media['type'] !== PostMedia::TYPE_HTML)) {
 				$previews[$media['uri-id']] = ['id' => (int) $media['id'], 'url' => (string) $media['url']];
 			}
+		}
+
+		$missing = array_values(array_diff($uriIds, array_keys($previews)));
+		if (empty($missing) || !$this->config->get('system', 'ffmpeg_installed')) {
+			return $previews;
+		}
+
+		// The blurhash is created from a still image of the video, so it shows that ffmpeg can process the video
+		$condition = DBA::mergeConditions(['uri-id' => $missing, 'type' => PostMedia::TYPE_VIDEO], ["`blurhash` IS NOT NULL"]);
+
+		foreach ($this->database->selectToArray('post-media', ['id', 'uri-id', 'url'], $condition) as $media) {
+			$previews[$media['uri-id']] ??= ['id' => (int) $media['id'], 'url' => (string) $media['url']];
 		}
 
 		return $previews;
